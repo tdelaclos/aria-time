@@ -32,15 +32,18 @@ Pour l'instant, la v1 tourne sur deux Android. Une version iOS pour le donneur p
 ### 3.2 Réservations
 - Aria choisit une **période** : un début (date + matin/après-midi) et une fin (date + matin/après-midi).
 - Une période peut couvrir **plusieurs jours consécutifs**.
-- Seuls les **jours de semaine** (lundi à vendredi) sont réservables. Si une période enjambe un week-end,
-  le samedi et le dimanche ne sont pas décomptés.
-- Le coût de la réservation est le nombre de demi-journées de semaine couvertes. Il ne peut pas dépasser le solde.
+- Seuls les **jours ouvrés** sont réservables : du lundi au vendredi, hors jours fériés français.
+  Les jours fériés suivent la même règle que le week-end.
+  Si une période enjambe un week-end ou un jour férié, ces jours ne sont pas décomptés.
+- Le coût de la réservation est le nombre de demi-journées ouvrées couvertes. Il ne peut pas dépasser le solde.
 - Deux réservations ne peuvent pas se chevaucher.
 - Il n'y a **aucun délai minimum** : une réservation peut commencer dès le prochain créneau.
 - Le donneur **n'a pas à valider** : la réservation est effective dès sa création.
 - Une réservation peut porter une note libre.
-- **Annulation** : Aria peut annuler une réservation tant que la période n'a pas commencé.
-  Les crédits lui sont rendus intégralement et le donneur est notifié.
+- **Annulation** : Aria peut annuler une réservation à tout moment, et le donneur est notifié.
+  - Si la période n'a pas commencé, tous les crédits sont rendus.
+  - Si la période a commencé, seules les demi-journées pas encore entamées sont rendues.
+    La réservation est alors raccourcie : elle reste visible dans l'historique avec sa durée réellement consommée.
 
 ### 3.3 Tâches
 - Il existe un **catalogue de tâches** prédéfinies (ex. courses, ménage, linge, repas, rendez-vous, enfants…).
@@ -48,28 +51,35 @@ Pour l'instant, la v1 tourne sur deux Android. Une version iOS pour le donneur p
 - Une réservation peut avoir **0 à n tâches** associées.
 - *Bonus* : cocher une tâche comme faite.
 
-### 3.4 Notifications
+### 3.4 Demandes de tâches hors réservation
+- Aria peut **envoyer des tâches à faire un jour non réservé**. Elle choisit un jour et des tâches
+  (prises dans le catalogue ou créées à la volée), et peut ajouter une note.
+- Ces demandes **ne coûtent aucun crédit**.
+- Le donneur est notifié dès l'envoi.
+
+### 3.5 Notifications
 Côté donneur :
 1. **À la création d'une réservation** : la notification indique la période, le nombre de demi-journées et les tâches.
-2. **À l'annulation d'une réservation.**
+2. **À l'annulation d'une réservation**, avec le nombre de crédits rendus.
 3. **Au démarrage de la période** : rappel de la liste des tâches à effectuer.
+4. **À la réception d'une demande de tâches hors réservation.**
 
 Côté Aria :
-4. **À l'ajout de crédits** : la notification indique le nombre de crédits ajoutés et le nouveau solde.
+5. **À l'ajout de crédits** : la notification indique le nombre de crédits ajoutés et le nouveau solde.
 
-### 3.5 Tableau de bord (côté donneur)
+### 3.6 Tableau de bord (côté donneur)
 - Solde actuel, crédits accordés et crédits consommés.
 - Réservations à venir et passées, avec leurs tâches.
-- Vue calendrier des créneaux réservés.
+- Demandes de tâches hors réservation.
+- Vue calendrier des créneaux réservés et des demandes.
 
 ## 4. Pistes pour la v2
 
-- **Crédits spéciaux « week-end »** : une sorte de dérogation pour réserver un samedi ou un dimanche.
-  C'est un type de crédit distinct des crédits normaux, à définir plus tard.
+- **Crédits spéciaux « week-end et jours fériés »** : une sorte de dérogation pour réserver un samedi,
+  un dimanche ou un jour férié. C'est un type de crédit distinct des crédits normaux, à définir plus tard.
 - Application iOS pour le donneur.
 
 ## 5. Points ouverts
 
-- [ ] Jours fériés tombant en semaine : réservables comme un jour normal ?
-- [ ] Annulation d'une période déjà commencée : est-ce possible, avec un remboursement des demi-journées restantes ?
+- [ ] Demandes de tâches hors réservation : faut-il aussi un rappel le jour J, comme pour les réservations ?
 - [ ] Stack technique : à valider (voir README).
