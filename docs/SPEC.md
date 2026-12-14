@@ -61,25 +61,34 @@ Pour l'instant, la v1 tourne sur deux Android. Une version iOS pour le donneur p
 Côté donneur :
 1. **À la création d'une réservation** : la notification indique la période, le nombre de demi-journées et les tâches.
 2. **À l'annulation d'une réservation**, avec le nombre de crédits rendus.
-3. **Au démarrage de la période** : rappel de la liste des tâches à effectuer.
-4. **À la réception d'une demande de tâches hors réservation.**
+3. **À la réception d'une demande de tâches hors réservation.**
 
 Côté Aria :
-5. **À l'ajout de crédits** : la notification indique le nombre de crédits ajoutés et le nouveau solde.
+4. **À l'ajout de crédits** : la notification indique le nombre de crédits ajoutés.
+
+### 3.7 Horaires des demi-journées
+- Le **matin** commence à 8 h et l'**après-midi** à 13 h (heure de Paris).
+- Ces horaires servent à savoir si une demi-journée est déjà entamée, par exemple lors d'une annulation.
+  Ce sont des constantes, faciles à modifier dans le code.
 
 ### 3.6 Tableau de bord (côté donneur)
 - Solde actuel, crédits accordés et crédits consommés.
 - Réservations à venir et passées, avec leurs tâches.
 - Demandes de tâches hors réservation.
-- Vue calendrier des créneaux réservés et des demandes.
+- Vue calendrier des créneaux réservés et des demandes. *(Pas encore faite : la v1 affiche une liste chronologique.)*
 
 ## 4. Pistes pour la v2
 
 - **Crédits spéciaux « week-end et jours fériés »** : une sorte de dérogation pour réserver un samedi,
   un dimanche ou un jour férié. C'est un type de crédit distinct des crédits normaux, à définir plus tard.
+- **Rappels** : une notification au démarrage d'une période réservée, et le jour J d'une demande de tâches.
 - Application iOS pour le donneur.
 
 ## 5. Points ouverts
 
-- [ ] Demandes de tâches hors réservation : faut-il aussi un rappel le jour J, comme pour les réservations ?
-- [ ] Stack technique : à valider (voir README).
+Aucun pour l'instant.
+
+## 6. Choix techniques (validés)
+
+- **Flutter** pour l'application, avec une seule base de code et deux rôles.
+- **Firebase** sur le forfait Blaze, avec une alerte de budget : Authentication, Firestore, Cloud Messaging et Cloud Functions.

@@ -1,0 +1,88 @@
+rules_version = '2';
+
+// Règles de sécurité d'Aria Time.
+// Seuls les deux comptes déclarés dans users/{uid} ont accès aux données.
+// Les documents users/{uid} (et donc les rôles) se créent uniquement depuis la console Firebase.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function member() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isGiver() {
+      return member() && profile().role == 'giver';
+    }
+
+    function isAria() {
+      return member() && profile().role == 'aria';
+    }
+
+    // La mise à jour ne touche que les champs listés.
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    match /users/{uid} {
+      allow read: if member();
+      // Chacun peut seulement enregistrer les jetons de notification de son téléphone.
+      allow update: if signedIn() && request.auth.uid == uid && onlyChanges(['fcmTokens']);
+    }
+
+    match /grants/{id} {
+      allow read: if member();
+      allow create: if isGiver()
+        && request.resource.data.halfDays is int
+        && request.resource.data.halfDays > 0
+        && request.resource.data.revoked == false;
+      // Retirer un ajout, sans jamais le supprimer.
+      allow update: if isGiver()
+        && onlyChanges(['revoked'])
+        && request.resource.data.revoked == true;
+    }
+
+    match /bookings/{id} {
+      allow read: if member();
+      allow create: if isAria()
+        && request.resource.data.status == 'active'
+        && request.resource.data.cost is int
+        && request.resource.data.cost > 0;
+      allow update: if
+        // Annulation par Aria : le coût ne peut que baisser.
+        (isAria()
+          && resource.data.status == 'active'
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.cost <= resource.data.cost
+          && onlyChanges(['status', 'end', 'cost', 'refund', 'cancelledAt']))
+        // Cocher les tâches faites : les deux.
+        || (member() && onlyChanges(['doneTaskIds']));
+    }
+
+    match /taskRequests/{id} {
+      allow read: if member();
+      allow create: if isAria() && request.resource.data.status == 'active';
+      allow update: if
+        (isAria()
+          && resource.data.status == 'active'
+          && request.resource.data.status == 'cancelled'
+          && onlyChanges(['status', 'cancelledAt']))
+        || (member() && onlyChanges(['doneTaskIds']));
+    }
+
+    match /tasks/{id} {
+      allow read: if member();
+      allow create: if member()
+        && request.resource.data.label is string
+        && request.resource.data.label.size() > 0;
+      allow update: if member() && onlyChanges(['usageCount']);
+    }
+  }
+}
