@@ -1,7 +1,7 @@
 /// Réservations et demandes de tâches, affichées ensemble dans une même liste.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/data_hub.dart';
 import '../../data/models.dart';

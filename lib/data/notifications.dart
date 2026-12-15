@@ -1,11 +1,15 @@
 /// Abonnement aux notifications push (Firebase Cloud Messaging).
 ///
 /// L'envoi se fait côté serveur, dans les Cloud Functions (dossier functions/).
-/// Ici, le téléphone demande l'autorisation et enregistre son jeton FCM dans `users/{uid}`.
+/// Ici, le téléphone demande l'autorisation, s'enregistre auprès de FCM et range son
+/// identifiant d'installation (FID) dans `users/{uid}.fids`.
+///
+/// L'enregistrement par FID est activé dans android/app/src/main/AndroidManifest.xml
+/// (`firebase_messaging_installation_id_enabled`).
 library;
 
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'repository.dart';
 
@@ -19,20 +23,23 @@ Future<void> registerForNotifications(Repository repo, String uid) async {
   final messaging = FirebaseMessaging.instance;
   await messaging.requestPermission();
 
-  final token = await messaging.getToken();
-  if (token != null) await repo.saveFcmToken(uid, token);
-  messaging.onTokenRefresh.listen((t) => repo.saveFcmToken(uid, t));
+  if (!_listening) {
+    _listening = true;
+    // À écouter avant d'appeler register() pour ne pas manquer le premier événement.
+    messaging.onRegistered.listen((fid) => repo.saveFid(uid, fid));
+    messaging.onUnregistered.listen((fid) => repo.removeFid(uid, fid));
+    FirebaseMessaging.onMessage.listen(_showInApp);
+  }
+  await messaging.register();
+}
 
-  if (_listening) return;
-  _listening = true;
-  FirebaseMessaging.onMessage.listen((message) {
-    final n = message.notification;
-    if (n == null) return;
-    messengerKey.currentState?.showSnackBar(
-      SnackBar(
-        content: Text([n.title, n.body].whereType<String>().join('\n')),
-        duration: const Duration(seconds: 6),
-      ),
-    );
-  });
+void _showInApp(RemoteMessage message) {
+  final n = message.notification;
+  if (n == null) return;
+  messengerKey.currentState?.showSnackBar(
+    SnackBar(
+      content: Text([n.title, n.body].whereType<String>().join('\n')),
+      duration: const Duration(seconds: 6),
+    ),
+  );
 }

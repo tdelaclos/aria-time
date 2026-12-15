@@ -19,18 +19,14 @@ Compte une petite heure la première fois. Tout se fait depuis ton ordinateur (m
    ```
    Si `flutterfire` n'est pas trouvé ensuite, ajoute `~/.pub-cache/bin` à ton `PATH`.
 
-## 2. Générer les fichiers Android
+## 2. Récupérer les dépendances
 
-Le dépôt contient le code Dart, mais pas encore le dossier `android/`, qui est généré par Flutter.
 Depuis la racine du dépôt :
 
 ```bash
-flutter create --org fr.tdelaclos --project-name aria_time --platforms android .
 flutter pub get
+flutter test        # les tests des règles métier doivent tous passer
 ```
-
-`flutter create .` ajoute seulement les fichiers manquants : il ne touche pas au code existant.
-Si la commande a créé `test/widget_test.dart`, supprime-le : il teste l'application de démo de Flutter.
 
 ## 3. Créer le projet Firebase
 
@@ -80,7 +76,7 @@ Dans **Firestore Database** > *Démarrer une collection* :
 |---|---|---|
 | `role` | string | `giver` |
 | `name` | string | ton prénom |
-| `fcmTokens` | array | (vide) |
+| `fids` | array | (vide) |
 
 Ajoute ensuite un second document dans `users`, avec l'UID d'Aria, `role` = `aria` et son prénom.
 
@@ -104,10 +100,8 @@ Au premier lancement, connecte-toi avec le bon compte et **accepte les notificat
 
 ## En cas de problème
 
-- **Erreur de build `minSdkVersion`** : dans `android/app/build.gradle.kts`, remplace
-  `minSdk = flutter.minSdkVersion` par `minSdk = 23`.
 - **« permission-denied » à l'écran** : les règles ne sont pas déployées (étape 5), ou le document
   `users/<uid>` manque ou est mal rempli (étape 6).
 - **Pas de notification** : vérifie que le téléphone a autorisé les notifications pour Aria Time, que le champ
-  `fcmTokens` du compte contient un jeton, et regarde les journaux dans
+  `fids` du compte contient un identifiant, et regarde les journaux dans
   la console Firebase > *Functions* > *Journaux*.

@@ -2,7 +2,7 @@
  * Notifications push d'Aria Time.
  *
  * Chaque fonction réagit à un changement dans Firestore et envoie une notification
- * au bon téléphone, via les jetons FCM enregistrés dans users/{uid}.fcmTokens.
+ * au bon téléphone, via les identifiants d'installation FCM (FID) enregistrés dans users/{uid}.fids.
  */
 import {initializeApp} from "firebase-admin/app";
 import {DocumentReference, FieldValue, getFirestore} from "firebase-admin/firestore";
@@ -20,10 +20,10 @@ type Role = "giver" | "aria";
 /** Envoie une notification à tous les téléphones du rôle indiqué. */
 async function notify(role: Role, title: string, body: string): Promise<void> {
   const users = await db.collection("users").where("role", "==", role).get();
-  const targets: {ref: DocumentReference; token: string}[] = [];
+  const targets: {ref: DocumentReference; fid: string}[] = [];
   for (const doc of users.docs) {
-    for (const token of (doc.get("fcmTokens") as string[] | undefined) ?? []) {
-      targets.push({ref: doc.ref, token});
+    for (const fid of (doc.get("fids") as string[] | undefined) ?? []) {
+      targets.push({ref: doc.ref, fid});
     }
   }
   if (targets.length === 0) {
@@ -32,21 +32,17 @@ async function notify(role: Role, title: string, body: string): Promise<void> {
   }
 
   const res = await getMessaging().sendEachForMulticast({
-    tokens: targets.map((t) => t.token),
+    fids: targets.map((t) => t.fid),
     notification: {title, body},
     android: {priority: "high"},
   });
 
-  // Nettoie les jetons devenus invalides (application désinstallée, etc.).
-  const stale = res.responses.flatMap((r, i) => {
-    const code = r.error?.code;
-    return code === "messaging/registration-token-not-registered" ||
-      code === "messaging/invalid-registration-token" ?
-      [targets[i]] :
-      [];
-  });
+  // Nettoie les identifiants devenus invalides (application désinstallée, etc.).
+  const stale = res.responses.flatMap((r, i) =>
+    r.error?.code?.endsWith("installation-id-not-registered") ? [targets[i]] : [],
+  );
   await Promise.all(
-    stale.map((t) => t.ref.update({fcmTokens: FieldValue.arrayRemove(t.token)})),
+    stale.map((t) => t.ref.update({fids: FieldValue.arrayRemove(t.fid)})),
   );
   logger.info(`Notification "${title}" : ${res.successCount}/${targets.length} envoyée(s).`);
 }

@@ -1,5 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Connexion par e-mail et mot de passe. Les deux comptes sont créés dans la console Firebase.
 class LoginScreen extends StatefulWidget {

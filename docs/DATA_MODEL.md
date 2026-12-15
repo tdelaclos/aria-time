@@ -10,7 +10,7 @@ Créé à la main dans la console Firebase (voir SETUP.md).
 |---|---|---|
 | `role` | `"giver"` \| `"aria"` | Détermine l'écran d'accueil |
 | `name` | string | Prénom affiché |
-| `fcmTokens` | string[] | Jetons de notification des téléphones |
+| `fids` | string[] | Identifiants d'installation FCM des téléphones, pour les notifications |
 
 ## `grants/{id}`
 Crédits ajoutés par le donneur.

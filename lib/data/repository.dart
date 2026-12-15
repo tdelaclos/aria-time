@@ -177,9 +177,13 @@ class Repository {
 
   // ---------- Notifications ----------
 
-  Future<void> saveFcmToken(String uid, String token) =>
-      _users.doc(uid).update({
-        'fcmTokens': FieldValue.arrayUnion([token]),
+  /// Enregistre l'identifiant d'installation FCM (FID) de ce téléphone.
+  Future<void> saveFid(String uid, String fid) => _users.doc(uid).update({
+        'fids': FieldValue.arrayUnion([fid]),
+      });
+
+  Future<void> removeFid(String uid, String fid) => _users.doc(uid).update({
+        'fids': FieldValue.arrayRemove([fid]),
       });
 
   // ---------- Utilitaires ----------

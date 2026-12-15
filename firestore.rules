@@ -33,8 +33,8 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if member();
-      // Chacun peut seulement enregistrer les jetons de notification de son téléphone.
-      allow update: if signedIn() && request.auth.uid == uid && onlyChanges(['fcmTokens']);
+      // Chacun peut seulement enregistrer les identifiants de notification (FID) de son téléphone.
+      allow update: if signedIn() && request.auth.uid == uid && onlyChanges(['fids']);
     }
 
     match /grants/{id} {
