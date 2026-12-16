@@ -30,15 +30,22 @@ flutter test        # les tests des règles métier doivent tous passer
 
 ## 3. Créer le projet Firebase
 
+> La console Firebase a changé de menus fin 2026 (il n'y a plus de menu « Créer » / *Build*).
+> Les noms ci-dessous correspondent à la nouvelle navigation ; ils peuvent encore bouger.
+
 1. Va sur https://console.firebase.google.com et crée un projet, par exemple `aria-time`.
    Google Analytics ne sert à rien ici : tu peux le désactiver.
-2. **Forfait Blaze** : en bas à gauche, clique sur *Spark* puis *Mettre à niveau* et lie une carte bancaire.
-   Crée ensuite une **alerte de budget** à 1 € :
-   *Utilisation et facturation* > *Détails et paramètres* > *Créer une alerte de budget*.
-3. **Authentication** > *Commencer* > *E-mail/Mot de passe* > activer.
-   Dans l'onglet *Utilisateurs*, ajoute deux comptes : le tien et celui d'Aria.
-   Note bien les deux **UID** affichés dans la liste.
-4. **Firestore Database** > *Créer une base de données*.
+2. **Forfait Blaze** : *Paramètres* > *Utilisation et facturation* > *Détails et paramètres*,
+   puis change de forfait pour **Blaze** et lie une carte bancaire.
+   La console propose ensuite de créer une **alerte de budget** : mets 1 €.
+   Sur la même page, la carte *Plafonds de dépenses par service* permet aussi de plafonner
+   **Cloud Functions** (par exemple à 1 €/mois) : au-delà, le service s'arrête jusqu'au mois suivant.
+3. **Authentification** : menu *Sécurité* > *Authentication*.
+   - Onglet *Mode de connexion* (*Sign-in method*) : active **Adresse e-mail/Mot de passe**.
+   - Onglet *Utilisateurs* : ajoute deux comptes, le tien et celui d'Aria.
+     Note les deux **UID** affichés dans la liste.
+4. **Base de données** : menu *Bases de données* (*Bases de données et stockage*) > *Firestore* > *Créer une base de données*.
+   - Édition : *Standard*.
    - Emplacement : **europe-west1 (Belgique)**. Il doit être identique à celui des Cloud Functions.
    - Mode : *production*. Les vraies règles seront déployées à l'étape 5.
 
