@@ -1,45 +1,22 @@
 # Installation pas à pas
 
-Compte une petite heure la première fois. Tout se fait depuis ton ordinateur (macOS, Windows ou Linux).
+Compte une petite heure la première fois. Le guide est écrit pour **Windows**.
 
-## 1. Outils à installer
+Tu n'as **pas besoin d'installer Flutter** : l'application est compilée à partir du dépôt, et tu reçois l'APK
+directement. Sur ton ordinateur, il faut seulement **Git** et **Node.js**, pour déployer la partie serveur (étape 4).
 
-1. **Flutter** : suis le guide officiel pour Android sur https://docs.flutter.dev/get-started/install.
-   Il installe aussi Android Studio et le SDK Android.
-2. Vérifie l'installation :
-   ```bash
-   flutter doctor
-   ```
-   Les lignes *Flutter* et *Android toolchain* doivent être vertes. Le reste ne nous sert pas.
-3. **Node.js 22**, pour les Cloud Functions : https://nodejs.org.
-4. **CLI Firebase** et **CLI FlutterFire** :
-   ```bash
-   npm install -g firebase-tools
-   dart pub global activate flutterfire_cli
-   ```
-   Si `flutterfire` n'est pas trouvé ensuite, ajoute `~/.pub-cache/bin` à ton `PATH`.
+> La console Firebase a changé de menus fin 2026 : il n'y a plus de menu *Build* / « Créer ».
+> Les noms ci-dessous correspondent à la nouvelle navigation, et ils peuvent encore bouger.
 
-## 2. Récupérer les dépendances
-
-Depuis la racine du dépôt :
-
-```bash
-flutter pub get
-flutter test        # les tests des règles métier doivent tous passer
-```
-
-## 3. Créer le projet Firebase
-
-> La console Firebase a changé de menus fin 2026 (il n'y a plus de menu « Créer » / *Build*).
-> Les noms ci-dessous correspondent à la nouvelle navigation ; ils peuvent encore bouger.
+## 1. Créer le projet Firebase
 
 1. Va sur https://console.firebase.google.com et crée un projet, par exemple `aria-time`.
    Google Analytics ne sert à rien ici : tu peux le désactiver.
 2. **Forfait Blaze** : *Paramètres* > *Utilisation et facturation* > *Détails et paramètres*,
-   puis change de forfait pour **Blaze** et lie une carte bancaire.
+   puis passe au forfait **Blaze** et lie une carte bancaire.
    La console propose ensuite de créer une **alerte de budget** : mets 1 €.
    Sur la même page, la carte *Plafonds de dépenses par service* permet aussi de plafonner
-   **Cloud Functions** (par exemple à 1 €/mois) : au-delà, le service s'arrête jusqu'au mois suivant.
+   **Cloud Functions**, par exemple à 1 €/mois. Au-delà, le service s'arrête jusqu'au mois suivant.
 3. **Authentification** : menu *Sécurité* > *Authentication*.
    - Onglet *Mode de connexion* (*Sign-in method*) : active **Adresse e-mail/Mot de passe**.
    - Onglet *Utilisateurs* : ajoute deux comptes, le tien et celui d'Aria.
@@ -47,34 +24,78 @@ flutter test        # les tests des règles métier doivent tous passer
 4. **Base de données** : menu *Bases de données* (*Bases de données et stockage*) > *Firestore* > *Créer une base de données*.
    - Édition : *Standard*.
    - Emplacement : **europe-west1 (Belgique)**. Il doit être identique à celui des Cloud Functions.
-   - Mode : *production*. Les vraies règles seront déployées à l'étape 5.
+   - Mode : *production*. Les vraies règles seront déployées à l'étape 4.
 
-## 4. Relier l'application au projet
+## 2. Déclarer l'application Android dans Firebase
 
-Depuis la racine du dépôt :
+1. Menu *Paramètres* > *Général* (paramètres du projet), section *Vos applications* :
+   clique sur **Ajouter une application**, puis sur l'icône **Android**.
+2. Remplis :
+   - Nom du package Android : `fr.tdelaclos.aria_time` (exactement celui-ci) ;
+   - Pseudo de l'application : `Aria Time` ;
+   - Certificat SHA-1 : laisse vide.
+3. Clique sur *Enregistrer l'application*, puis **télécharge `google-services.json`**.
+4. Les étapes suivantes de l'assistant (ajouter le SDK, Gradle…) sont déjà faites dans le dépôt :
+   clique sur *Suivant* jusqu'au bout.
+5. **Envoie le fichier `google-services.json` à Claude** dans la conversation. Il l'ajoute au dépôt
+   et génère la configuration de l'application. Ce fichier ne contient pas de secret.
 
-```bash
-firebase login
-firebase use --add            # choisis ton projet, alias "default"
-flutterfire configure --platforms=android
+## 3. Outils à installer sur Windows
+
+1. **Git for Windows** : https://git-scm.com/download/win. Garde les options par défaut.
+2. **Node.js**, version **LTS** : https://nodejs.org. Garde les options par défaut.
+3. Ouvre **PowerShell** : touche Windows, tape « PowerShell », puis Entrée.
+   Installe la CLI Firebase :
+   ```powershell
+   npm install -g firebase-tools
+   ```
+   Si PowerShell répond que « l'exécution de scripts est désactivée sur ce système », lance une fois
+   la commande suivante, puis réessaie :
+   ```powershell
+   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+   ```
+
+## 4. Déployer les règles et les notifications
+
+Toujours dans PowerShell :
+
+```powershell
+cd $HOME\Documents
+git clone https://github.com/tdelaclos/aria-time.git
+cd aria-time
 ```
 
-`flutterfire configure` remplace `lib/firebase_options.dart` et ajoute `android/app/google-services.json`.
-Ces fichiers peuvent être commités : ils ne contiennent pas de secret.
+Tu es maintenant **à la racine du dépôt** : c'est là que se tapent les commandes suivantes.
+Si GitHub demande de te connecter (le dépôt est privé), une fenêtre de connexion s'ouvre : accepte.
 
-## 5. Déployer les règles et les notifications
+```powershell
+firebase login
+firebase use --add
+```
+- `firebase login` ouvre le navigateur pour te connecter avec ton compte Google.
+- `firebase use --add` te demande de choisir ton projet, puis un alias : tape `default`.
 
-```bash
-cd functions && npm install && cd ..
+Puis :
+
+```powershell
+cd functions
+npm install
+cd ..
 firebase deploy --only firestore,functions
 ```
 
 Le premier déploiement peut prendre quelques minutes et demander d'activer certaines API Google Cloud :
 réponds oui.
 
-## 6. Déclarer les deux comptes
+Plus tard, pour récupérer les dernières modifications avant un nouveau déploiement :
+```powershell
+cd $HOME\Documents\aria-time
+git pull
+```
 
-Dans **Firestore Database** > *Démarrer une collection* :
+## 5. Déclarer les deux comptes
+
+Menu *Bases de données* > *Firestore* > *Démarrer une collection* :
 
 - ID de la collection : `users`
 - Premier document : l'**ID du document** est ton UID, avec ces champs :
@@ -87,28 +108,25 @@ Dans **Firestore Database** > *Démarrer une collection* :
 
 Ajoute ensuite un second document dans `users`, avec l'UID d'Aria, `role` = `aria` et son prénom.
 
-> Si tu oublies cette étape, l'application affiche « Ce compte n'est pas encore configuré » avec l'UID à copier.
+> Si tu oublies cette étape, l'application affiche « Ce compte n'est pas encore configuré », avec l'UID à copier.
 
-## 7. Installer sur les téléphones
+## 6. Installer sur les téléphones
 
-**Option A : par câble USB.** Active le *mode développeur* et le *débogage USB* sur le téléphone, branche-le, puis :
-```bash
-flutter run --release
-```
-
-**Option B : par fichier APK.**
-```bash
-flutter build apk --release
-```
-Le fichier se trouve dans `build/app/outputs/flutter-apk/app-release.apk`.
-Envoie-le sur le téléphone, ouvre-le et autorise l'installation depuis cette source.
+Claude t'envoie le fichier **`app-release.apk`**.
+Copie-le sur chaque téléphone, par exemple par e-mail, Google Drive ou câble USB, puis ouvre-le.
+Android demande d'autoriser l'installation depuis cette source : accepte.
 
 Au premier lancement, connecte-toi avec le bon compte et **accepte les notifications**.
 
 ## En cas de problème
 
-- **« permission-denied » à l'écran** : les règles ne sont pas déployées (étape 5), ou le document
-  `users/<uid>` manque ou est mal rempli (étape 6).
+- **« permission-denied » à l'écran** : les règles ne sont pas déployées (étape 4), ou le document
+  `users/<uid>` manque ou est mal rempli (étape 5).
 - **Pas de notification** : vérifie que le téléphone a autorisé les notifications pour Aria Time, que le champ
   `fids` du compte contient un identifiant, et regarde les journaux dans
-  la console Firebase > *Functions* > *Journaux*.
+  la console Firebase, rubrique *Functions*.
+
+## Pour aller plus loin (facultatif)
+
+Pour compiler l'application toi-même, installe Flutter (https://docs.flutter.dev/get-started/install),
+puis, à la racine du dépôt : `flutter test` et `flutter build apk --release`.
