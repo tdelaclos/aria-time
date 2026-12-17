@@ -51,6 +51,9 @@ String? validateBooking({
   if (period.start.date.isBefore(today)) {
     return 'La période ne peut pas commencer dans le passé.';
   }
+  if (!now.isBefore(period.start.next().startsAt)) {
+    return 'Ce créneau est déjà passé : choisis un début plus tard.';
+  }
   if (period.end < period.start) {
     return 'La fin doit être après le début.';
   }
@@ -72,6 +75,18 @@ String? validateBooking({
     }
   }
   return null;
+}
+
+/// Première demi-journée ouvrée qu'on peut encore réserver à l'instant [now].
+///
+/// Une demi-journée en cours reste réservable : à 10 h, le matin même est proposé.
+/// Une fois la suivante commencée, elle ne l'est plus : à 17 h, le matin est passé.
+Slot firstBookableSlot(DateTime now) {
+  var s = Slot(now, Half.am);
+  while (!isWorkingDay(s.date) || !now.isBefore(s.next().startsAt)) {
+    s = s.next();
+  }
+  return s;
 }
 
 /// Vérifie qu'une demande de tâches hors réservation est possible.

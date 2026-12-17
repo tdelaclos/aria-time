@@ -1,12 +1,11 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'data/notifications.dart';
 import 'firebase_options.dart';
 import 'ui/home_gate.dart';
+import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,21 +23,12 @@ class AriaTimeApp extends StatelessWidget {
       title: 'Aria Time',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messengerKey,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF6B4EA2),
-        useMaterial3: true,
-      ),
-      darkTheme: ThemeData(
-        colorSchemeSeed: const Color(0xFF6B4EA2),
-        brightness: Brightness.dark,
-        useMaterial3: true,
-      ),
+      theme: appTheme(Brightness.light),
+      darkTheme: appTheme(Brightness.dark),
       locale: const Locale('fr', 'FR'),
       supportedLocales: const [Locale('fr', 'FR')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
+      // « delegates » (au pluriel) inclut Material, Widgets et Cupertino.
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: const HomeGate(),
     );
   }

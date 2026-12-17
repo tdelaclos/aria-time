@@ -29,9 +29,11 @@ class _BookingFormState extends State<BookingForm> {
   @override
   void initState() {
     super.initState();
-    // Par défaut : le prochain jour ouvré, en journée entière.
-    _startDay = firstAllowedDay(today(), isWorkingDay);
-    _endDay = _startDay;
+    // Par défaut : du prochain créneau encore réservable jusqu'à la fin de ce jour-là.
+    final first = firstBookableSlot(DateTime.now());
+    _startDay = first.date;
+    _startHalf = first.half;
+    _endDay = first.date;
   }
 
   @override

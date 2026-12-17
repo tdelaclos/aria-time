@@ -141,6 +141,28 @@ void main() {
       );
     });
 
+    test('matin du jour même refusé une fois l\'après-midi commencé', () {
+      final afternoon = DateTime(2026, 12, 14, 14);
+      expect(
+        validateBooking(
+          period: Period(am(2026, 12, 14), pm(2026, 12, 14)),
+          currentBalance: 10,
+          occupied: const [],
+          now: afternoon,
+        ),
+        contains('déjà passé'),
+      );
+      expect(
+        validateBooking(
+          period: Period(pm(2026, 12, 14), pm(2026, 12, 14)),
+          currentBalance: 10,
+          occupied: const [],
+          now: afternoon,
+        ),
+        isNull,
+      );
+    });
+
     test('passé refusé', () {
       expect(
         validateBooking(
@@ -221,6 +243,26 @@ void main() {
       final r = cancelAt(period, DateTime(2026, 12, 21, morningStartHour))!;
       expect(r.newEnd, am(2026, 12, 21));
       expect(r.refund, 5);
+    });
+  });
+
+  group('Premier créneau réservable', () {
+    test('lundi 10 h : le matin même', () {
+      expect(firstBookableSlot(DateTime(2026, 12, 14, 10)), am(2026, 12, 14));
+    });
+
+    test('lundi 17 h : l\'après-midi même', () {
+      expect(firstBookableSlot(DateTime(2026, 12, 14, 17)), pm(2026, 12, 14));
+    });
+
+    test('vendredi soir après minuit : lundi matin', () {
+      // Samedi 19 décembre, 1 h du matin.
+      expect(firstBookableSlot(DateTime(2026, 12, 19, 1)), am(2026, 12, 21));
+    });
+
+    test('le jour de Noël : saute Noël et le week-end', () {
+      // Vendredi 25 décembre 2026 (Noël), samedi, dimanche → lundi 28.
+      expect(firstBookableSlot(DateTime(2026, 12, 25, 9)), am(2026, 12, 28));
     });
   });
 
