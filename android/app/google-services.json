@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "436056969645",
+    "project_id": "aria-time",
+    "storage_bucket": "aria-time.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:436056969645:android:6ba8e200776ab0aea6d124",
+        "android_client_info": {
+          "package_name": "fr.tdelaclos.aria_time"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCEvF9q1ddYBNWncfX97DjL4XH_GsYa_vc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
