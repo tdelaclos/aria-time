@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/data_hub.dart';
 import '../../data/models.dart';
+import '../palette.dart';
 import '../shared/agenda.dart';
-import '../shared/balance_card.dart';
+import '../shared/decor.dart';
 import '../shared/format.dart';
-import '../shared/sign_out_button.dart';
+import '../shared/home_shell.dart';
 
-/// Tableau de bord du donneur : solde d'Aria, agenda, crédits accordés.
+/// Tableau de bord du donneur : solde d'Aria au centre, agenda, historique, crédits accordés,
+/// et le bouton « + » pour ajouter des crédits.
 class GiverHome extends StatelessWidget {
   const GiverHome({super.key});
 
@@ -15,51 +17,59 @@ class GiverHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final hub = DataScope.of(context);
     final agenda = splitAgenda(hub, DateTime.now());
-    final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tableau de bord'),
-        actions: const [SignOutButton()],
+    return HomeShell(
+      name: hub.me.name,
+      subtitle: 'Le temps que tu offres à Aria.',
+      hero: CreditBlob(
+        label: 'Solde d\'Aria',
+        balance: hub.balance,
+        footer: 'Accordées : ${hub.granted} · Utilisées : ${hub.consumed}',
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-        children: [
-          BalanceCard(
-            title: 'Solde d\'Aria',
-            balance: hub.balance,
-            granted: hub.granted,
-            consumed: hub.consumed,
-          ),
-          const SizedBox(height: 24),
-          Text('À venir', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          if (agenda.upcoming.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Text('Aucune réservation ni demande à venir.'),
+      onAction: () => _addCredits(context, hub),
+      tabs: [
+        HomeTab(
+          item: const NavItem(Icons.dashboard_rounded, 'Accueil'),
+          build: (_) => [
+            SectionTitle(
+              'À venir',
+              trailing: agenda.upcoming.isEmpty
+                  ? null
+                  : '${agenda.upcoming.length}',
             ),
-          for (final e in agenda.upcoming) AgendaTile(entry: e),
-          if (agenda.history.isNotEmpty)
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text('Historique (${agenda.history.length})'),
-              children: [for (final e in agenda.history) AgendaTile(entry: e)],
-            ),
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: Text('Crédits accordés (${hub.grants.length})'),
-            children: [
-              for (final g in hub.grants) _GrantTile(grant: g),
-            ],
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
-        label: const Text('Ajouter des crédits'),
-        onPressed: () => _addCredits(context, hub),
-      ),
+            if (agenda.upcoming.isEmpty)
+              const EmptyState(
+                icon: Icons.event_available_rounded,
+                text: 'Aucune réservation ni demande à venir.',
+              ),
+            for (final e in agenda.upcoming) AgendaTile(entry: e),
+          ],
+        ),
+        HomeTab(
+          item: const NavItem(Icons.history_rounded, 'Historique'),
+          title: 'Historique',
+          build: (_) => [
+            if (agenda.history.isEmpty)
+              const EmptyState(
+                icon: Icons.history_rounded,
+                text: 'Pas encore d\'historique.',
+              ),
+            for (final e in agenda.history) AgendaTile(entry: e),
+          ],
+        ),
+        HomeTab(
+          item: const NavItem(Icons.redeem_rounded, 'Crédits'),
+          title: 'Crédits accordés',
+          build: (_) => [
+            if (hub.grants.isEmpty)
+              const EmptyState(
+                icon: Icons.redeem_rounded,
+                text: 'Appuie sur + pour offrir du temps à Aria.',
+              ),
+            for (final g in hub.grants) _GrantTile(grant: g),
+          ],
+        ),
+      ],
     );
   }
 
@@ -73,7 +83,9 @@ class GiverHome extends StatelessWidget {
     await hub.repo.addGrant(halfDays, note: note);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${formatCredits(halfDays)} ajoutée(s) pour Aria.')),
+        SnackBar(
+          content: Text('${formatCredits(halfDays)} ajoutée(s) pour Aria.'),
+        ),
       );
     }
   }
@@ -89,47 +101,59 @@ class _GrantTile extends StatelessWidget {
     final hub = DataScope.of(context);
     final g = grant;
     final date = g.createdAt == null ? '' : formatDateTime(g.createdAt!);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(g.revoked ? Icons.remove_circle_outline : Icons.add_circle_outline),
-      title: Text(
-        '+${g.halfDays}${g.note == null ? '' : ' · ${g.note}'}',
-        style: g.revoked
-            ? const TextStyle(decoration: TextDecoration.lineThrough)
-            : null,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
       ),
-      subtitle: Text(g.revoked ? '$date · retiré' : date),
-      trailing: g.revoked
-          ? null
-          : IconButton(
-              tooltip: 'Retirer cet ajout',
-              icon: const Icon(Icons.undo),
-              // Interdit si le solde deviendrait négatif.
-              onPressed: hub.balance - g.halfDays < 0
-                  ? null
-                  : () async {
-                      final ok = await showDialog<bool>(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text('Retirer cet ajout ?'),
-                          content: Text(
-                            'Le solde d\'Aria baissera de ${formatCredits(g.halfDays)}.',
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+        leading: IconTile(
+          icon: g.revoked ? Icons.remove_rounded : Icons.add_rounded,
+          warm: !g.revoked,
+        ),
+        title: Text(
+          '+${g.halfDays}${g.note == null ? '' : ' · ${g.note}'}',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: Palette.ink,
+            decoration: g.revoked ? TextDecoration.lineThrough : null,
+          ),
+        ),
+        subtitle: Text(g.revoked ? '$date · retiré' : date),
+        trailing: g.revoked
+            ? null
+            : IconButton(
+                tooltip: 'Retirer cet ajout',
+                icon: const Icon(Icons.undo),
+                // Interdit si le solde deviendrait négatif.
+                onPressed: hub.balance - g.halfDays < 0
+                    ? null
+                    : () async {
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('Retirer cet ajout ?'),
+                            content: Text(
+                              'Le solde d\'Aria baissera de ${formatCredits(g.halfDays)}.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context, false),
+                                child: const Text('Non'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(context, true),
+                                child: const Text('Retirer'),
+                              ),
+                            ],
                           ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context, false),
-                              child: const Text('Non'),
-                            ),
-                            FilledButton(
-                              onPressed: () => Navigator.pop(context, true),
-                              child: const Text('Retirer'),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (ok == true) await hub.repo.revokeGrant(g);
-                    },
-            ),
+                        );
+                        if (ok == true) await hub.repo.revokeGrant(g);
+                      },
+              ),
+      ),
     );
   }
 }
@@ -165,7 +189,9 @@ class _GrantDialogState extends State<_GrantDialog> {
             children: [
               IconButton.filledTonal(
                 icon: const Icon(Icons.remove),
-                onPressed: _halfDays > 1 ? () => setState(() => _halfDays--) : null,
+                onPressed: _halfDays > 1
+                    ? () => setState(() => _halfDays--)
+                    : null,
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -178,7 +204,9 @@ class _GrantDialogState extends State<_GrantDialog> {
             ],
           ),
           Text(
-            _halfDays > 1 ? 'demi-journées (${formatDays(_halfDays)})' : 'demi-journée',
+            _halfDays > 1
+                ? 'demi-journées (${formatDays(_halfDays)})'
+                : 'demi-journée',
           ),
           const SizedBox(height: 16),
           TextField(

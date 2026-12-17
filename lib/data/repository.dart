@@ -26,11 +26,16 @@ class Repository {
 
   final FirebaseFirestore db;
 
-  CollectionReference<Map<String, dynamic>> get _users => db.collection('users');
-  CollectionReference<Map<String, dynamic>> get _grants => db.collection('grants');
-  CollectionReference<Map<String, dynamic>> get _bookings => db.collection('bookings');
-  CollectionReference<Map<String, dynamic>> get _requests => db.collection('taskRequests');
-  CollectionReference<Map<String, dynamic>> get _tasks => db.collection('tasks');
+  CollectionReference<Map<String, dynamic>> get _users =>
+      db.collection('users');
+  CollectionReference<Map<String, dynamic>> get _grants =>
+      db.collection('grants');
+  CollectionReference<Map<String, dynamic>> get _bookings =>
+      db.collection('bookings');
+  CollectionReference<Map<String, dynamic>> get _requests =>
+      db.collection('taskRequests');
+  CollectionReference<Map<String, dynamic>> get _tasks =>
+      db.collection('tasks');
 
   // ---------- Lecture ----------
 
@@ -63,11 +68,11 @@ class Repository {
   // ---------- Crédits (donneur) ----------
 
   Future<void> addGrant(int halfDays, {String? note}) => _grants.add({
-        'halfDays': halfDays,
-        'note': _clean(note),
-        'revoked': false,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+    'halfDays': halfDays,
+    'note': _clean(note),
+    'revoked': false,
+    'createdAt': FieldValue.serverTimestamp(),
+  });
 
   Future<void> revokeGrant(Grant grant) =>
       _grants.doc(grant.id).update({'revoked': true});
@@ -179,12 +184,12 @@ class Repository {
 
   /// Enregistre l'identifiant d'installation FCM (FID) de ce téléphone.
   Future<void> saveFid(String uid, String fid) => _users.doc(uid).update({
-        'fids': FieldValue.arrayUnion([fid]),
-      });
+    'fids': FieldValue.arrayUnion([fid]),
+  });
 
   Future<void> removeFid(String uid, String fid) => _users.doc(uid).update({
-        'fids': FieldValue.arrayRemove([fid]),
-      });
+    'fids': FieldValue.arrayRemove([fid]),
+  });
 
   // ---------- Utilitaires ----------
 

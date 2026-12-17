@@ -23,8 +23,7 @@ class AriaTimeApp extends StatelessWidget {
       title: 'Aria Time',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messengerKey,
-      theme: appTheme(Brightness.light),
-      darkTheme: appTheme(Brightness.dark),
+      theme: appTheme(),
       locale: const Locale('fr', 'FR'),
       supportedLocales: const [Locale('fr', 'FR')],
       // « delegates » (au pluriel) inclut Material, Widgets et Cupertino.

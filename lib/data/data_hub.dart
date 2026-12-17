@@ -60,9 +60,9 @@ class DataHub extends ChangeNotifier {
   int get consumed => bookings.fold(0, (a, b) => a + b.cost);
 
   int get balance => rules.balance(
-        grantedHalfDays: grants.where((g) => !g.revoked).map((g) => g.halfDays),
-        bookingCosts: bookings.map((b) => b.cost),
-      );
+    grantedHalfDays: grants.where((g) => !g.revoked).map((g) => g.halfDays),
+    bookingCosts: bookings.map((b) => b.cost),
+  );
 
   /// Créneaux qui bloquent une nouvelle réservation ou une demande.
   List<rules.Period> get occupied =>
@@ -80,7 +80,7 @@ class DataHub extends ChangeNotifier {
 /// Rend le [DataHub] accessible aux écrans : `DataScope.of(context)`.
 class DataScope extends InheritedNotifier<DataHub> {
   const DataScope({super.key, required DataHub hub, required super.child})
-      : super(notifier: hub);
+    : super(notifier: hub);
 
   /// Dans `build` : le widget se reconstruit à chaque changement de données.
   static DataHub of(BuildContext context) =>
@@ -96,6 +96,8 @@ class DataScope extends InheritedNotifier<DataHub> {
 Future<T?> pushWithHub<T>(BuildContext context, Widget screen) {
   final hub = DataScope.read(context);
   return Navigator.of(context).push<T>(
-    MaterialPageRoute(builder: (_) => DataScope(hub: hub, child: screen)),
+    MaterialPageRoute(
+      builder: (_) => DataScope(hub: hub, child: screen),
+    ),
   );
 }

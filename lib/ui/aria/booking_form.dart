@@ -5,7 +5,9 @@ import '../../data/models.dart';
 import '../../domain/booking_rules.dart';
 import '../../domain/french_calendar.dart';
 import '../../domain/half_day.dart';
+import '../palette.dart';
 import '../shared/day_picker.dart';
+import '../shared/decor.dart';
 import '../shared/format.dart';
 import '../shared/task_picker.dart';
 
@@ -58,93 +60,78 @@ class _BookingFormState extends State<BookingForm> {
             occupied: hub.occupied,
             now: DateTime.now(),
           );
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Réserver du temps')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          SlotField(
-            label: 'Début',
-            day: _startDay,
-            half: _startHalf,
-            onHalf: (h) => setState(() => _startHalf = h),
-            onPickDay: () async {
-              final d = await pickDay(
-                context,
-                initial: _startDay ?? today(),
-                allowed: isWorkingDay,
-              );
-              if (d == null) return;
-              setState(() {
-                _startDay = d;
-                if (_endDay == null || _endDay!.isBefore(d)) _endDay = d;
-              });
-            },
-          ),
-          const SizedBox(height: 16),
-          SlotField(
-            label: 'Fin',
-            day: _endDay,
-            half: _endHalf,
-            onHalf: (h) => setState(() => _endHalf = h),
-            onPickDay: () async {
-              final first = _startDay ?? today();
-              final d = await pickDay(
-                context,
-                initial: _endDay ?? first,
-                first: first,
-                allowed: isWorkingDay,
-              );
-              if (d != null) setState(() => _endDay = d);
-            },
-          ),
-          const SizedBox(height: 20),
-          if (period != null)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.hourglass_bottom),
-                title: Text(formatPeriod(period)),
-                subtitle: Text(
-                  'Coût : ${formatCredits(period.cost)}\n'
-                  'Solde après réservation : ${hub.balance - period.cost}',
+          FormSection(
+            title: 'Quand ?',
+            child: Column(
+              children: [
+                SlotField(
+                  label: 'Début',
+                  day: _startDay,
+                  half: _startHalf,
+                  onHalf: (h) => setState(() => _startHalf = h),
+                  onPickDay: () async {
+                    final d = await pickDay(
+                      context,
+                      initial: _startDay ?? today(),
+                      allowed: isWorkingDay,
+                    );
+                    if (d == null) return;
+                    setState(() {
+                      _startDay = d;
+                      if (_endDay == null || _endDay!.isBefore(d)) _endDay = d;
+                    });
+                  },
                 ),
-                isThreeLine: true,
-              ),
+                const SizedBox(height: 14),
+                SlotField(
+                  label: 'Fin',
+                  day: _endDay,
+                  half: _endHalf,
+                  onHalf: (h) => setState(() => _endHalf = h),
+                  onPickDay: () async {
+                    final first = _startDay ?? today();
+                    final d = await pickDay(
+                      context,
+                      initial: _endDay ?? first,
+                      first: first,
+                      allowed: isWorkingDay,
+                    );
+                    if (d != null) setState(() => _endDay = d);
+                  },
+                ),
+              ],
             ),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(error, style: TextStyle(color: theme.colorScheme.error)),
+          ),
+          if (period != null)
+            _CostSummary(period: period, balance: hub.balance, error: error),
+          FormSection(
+            title: 'Tâches à me déléguer',
+            child: TaskPicker(
+              selected: _tasks,
+              onChanged: (t) => setState(() => _tasks = t),
             ),
-          const SizedBox(height: 20),
-          Text('Tâches à déléguer (facultatif)', style: theme.textTheme.titleSmall),
+          ),
+          FormSection(
+            title: 'Un petit mot ?',
+            child: TextField(
+              controller: _note,
+              maxLines: 3,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(hintText: 'Facultatif'),
+            ),
+          ),
           const SizedBox(height: 8),
-          TaskPicker(
-            selected: _tasks,
-            onChanged: (t) => setState(() => _tasks = t),
-          ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _note,
-            maxLines: 3,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Un mot (facultatif)',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            icon: _saving
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.check),
-            label: const Text('Réserver'),
-            onPressed: (period == null || error != null || _saving)
+          WarmButton(
+            label: 'Réserver',
+            icon: Icons.check_rounded,
+            busy: _saving,
+            onPressed: (period == null || error != null)
                 ? null
                 : () => _submit(hub, period),
           ),
@@ -158,16 +145,99 @@ class _BookingFormState extends State<BookingForm> {
     try {
       await hub.repo.createBooking(period, _tasks, note: _note.text);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('C\'est réservé !')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('C\'est réservé !')));
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Échec de la réservation : $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Échec de la réservation : $e')));
     }
+  }
+}
+
+/// Récapitulatif : la période, son coût, et le solde restant (ou l'erreur).
+class _CostSummary extends StatelessWidget {
+  const _CostSummary({
+    required this.period,
+    required this.balance,
+    required this.error,
+  });
+
+  final Period period;
+  final int balance;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = error == null;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: ok ? Palette.heroGradient : null,
+        color: ok ? null : Palette.sandPale,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: ok ? Colors.white.withValues(alpha: 0.16) : Colors.white,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            alignment: Alignment.center,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${period.cost}',
+                  style: display(
+                    28,
+                    color: ok ? Colors.white : Palette.terracotta,
+                  ),
+                ),
+                Text(
+                  period.cost > 1 ? 'crédits' : 'crédit',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: ok ? Colors.white70 : Palette.terracotta,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  formatPeriod(period),
+                  style: display(18, color: ok ? Colors.white : Palette.ink),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  ok
+                      ? 'Il te restera ${formatCredits(balance - period.cost)}.'
+                      : error!,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: ok
+                        ? Colors.white.withValues(alpha: 0.85)
+                        : const Color(0xFF8A4B1F),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

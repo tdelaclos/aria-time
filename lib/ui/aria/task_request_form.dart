@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/data_hub.dart';
 import '../../data/models.dart';
 import '../../domain/booking_rules.dart';
+import '../palette.dart';
 import '../shared/day_picker.dart';
+import '../shared/decor.dart';
 import '../shared/format.dart';
 import '../shared/task_picker.dart';
 
@@ -48,54 +50,82 @@ class _TaskRequestFormState extends State<TaskRequestForm> {
     return Scaffold(
       appBar: AppBar(title: const Text('Demander des tâches')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Text(
-            'Pour un jour non réservé. Ça ne coûte aucun crédit.',
-            style: theme.textTheme.bodyMedium,
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Palette.sandPale,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: const Row(
+              children: [
+                IconTile(icon: Icons.volunteer_activism_rounded, warm: true),
+                SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    'Pour un jour non réservé.\nÇa ne coûte aucun crédit.',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF7A4A22),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          Text('Jour', style: theme.textTheme.labelLarge),
-          const SizedBox(height: 6),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.calendar_today, size: 18),
-            label: Text(day == null ? 'Choisir' : formatDayLong(day)),
-            onPressed: () async {
-              final d = await pickDay(
-                context,
-                initial: day ?? today(),
-                allowed: isFree,
-              );
-              if (d != null) setState(() => _day = d);
-            },
+          FormSection(
+            title: 'Quel jour ?',
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                label: Text(day == null ? 'Choisir' : formatDayLong(day)),
+                onPressed: () async {
+                  final d = await pickDay(
+                    context,
+                    initial: day ?? today(),
+                    allowed: isFree,
+                  );
+                  if (d != null) setState(() => _day = d);
+                },
+              ),
+            ),
           ),
-          const SizedBox(height: 20),
-          Text('Tâches', style: theme.textTheme.titleSmall),
-          const SizedBox(height: 8),
-          TaskPicker(
-            selected: _tasks,
-            onChanged: (t) => setState(() => _tasks = t),
+          FormSection(
+            title: 'Quelles tâches ?',
+            child: TaskPicker(
+              selected: _tasks,
+              onChanged: (t) => setState(() => _tasks = t),
+            ),
           ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _note,
-            maxLines: 3,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Un mot (facultatif)',
-              border: OutlineInputBorder(),
+          FormSection(
+            title: 'Un petit mot ?',
+            child: TextField(
+              controller: _note,
+              maxLines: 3,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(hintText: 'Facultatif'),
             ),
           ),
           if (error != null && _tasks.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(error, style: TextStyle(color: theme.colorScheme.error)),
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                error,
+                style: TextStyle(
+                  color: theme.colorScheme.error,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            icon: const Icon(Icons.send),
-            label: const Text('Envoyer'),
-            onPressed: (day == null || error != null || _saving)
+          const SizedBox(height: 8),
+          WarmButton(
+            label: 'Envoyer',
+            icon: Icons.send_rounded,
+            busy: _saving,
+            onPressed: (day == null || error != null)
                 ? null
                 : () => _submit(hub, day),
           ),
@@ -109,16 +139,14 @@ class _TaskRequestFormState extends State<TaskRequestForm> {
     try {
       await hub.repo.createTaskRequest(day, _tasks, note: _note.text);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Demande envoyée !')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Demande envoyée !')));
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Échec de l\'envoi : $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Échec de l\'envoi : $e')));
     }
   }
 }

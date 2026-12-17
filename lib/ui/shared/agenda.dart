@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/data_hub.dart';
 import '../../data/models.dart';
 import '../../domain/booking_rules.dart';
+import '../palette.dart';
+import 'decor.dart';
 import 'format.dart';
 
 /// Une ligne d'agenda : une réservation ou une demande de tâches.
@@ -43,7 +45,8 @@ class BookingEntry extends AgendaEntry {
   @override
   String? get note => booking.note;
   @override
-  bool get isVoid => booking.status == EntryStatus.cancelled && booking.cost == 0;
+  bool get isVoid =>
+      booking.status == EntryStatus.cancelled && booking.cost == 0;
 }
 
 class RequestEntry extends AgendaEntry {
@@ -95,71 +98,91 @@ class AgendaTile extends StatelessWidget {
     final e = entry;
     final (icon, title, subtitle) = switch (e) {
       BookingEntry(:final booking) => (
-          Icons.event_available,
-          formatPeriod(booking.period),
-          _bookingSubtitle(booking),
-        ),
+        Icons.event_available_rounded,
+        formatPeriod(booking.period),
+        _bookingSubtitle(booking),
+      ),
       RequestEntry(:final request) => (
-          Icons.checklist,
-          formatDay(request.day),
-          request.status == EntryStatus.cancelled
-              ? 'Demande de tâches · annulée'
-              : 'Demande de tâches · sans crédit',
-        ),
+        Icons.checklist_rounded,
+        formatDay(request.day),
+        request.status == EntryStatus.cancelled
+            ? 'Demande de tâches · annulée'
+            : 'Demande de tâches · sans crédit',
+      ),
     };
     final faded = e.isVoid;
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          showDragHandle: true,
-          builder: (_) => DataScope(
-            hub: DataScope.read(context),
-            child: _EntrySheet(entry: e, canCancel: canCancel),
+    final warm = e is RequestEntry;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(26),
+          onTap: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            showDragHandle: true,
+            builder: (_) => DataScope(
+              hub: DataScope.read(context),
+              child: _EntrySheet(entry: e, canCancel: canCancel),
+            ),
           ),
-        ),
-        child: Opacity(
-          opacity: faded ? 0.5 : 1,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, color: theme.colorScheme.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(title, style: theme.textTheme.titleMedium),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(subtitle, style: theme.textTheme.bodySmall),
-                if (e.tasks.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
+          child: Opacity(
+            opacity: faded ? 0.5 : 1,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      for (final t in e.tasks)
-                        Chip(
-                          visualDensity: VisualDensity.compact,
-                          avatar: e.doneTaskIds.contains(t.id)
-                              ? const Icon(Icons.check_circle, size: 18)
-                              : null,
-                          label: Text(t.label),
+                      IconTile(icon: icon, warm: warm),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: theme.textTheme.titleMedium),
+                            const SizedBox(height: 2),
+                            Text(subtitle, style: theme.textTheme.bodySmall),
+                          ],
                         ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Palette.muted,
+                      ),
                     ],
                   ),
+                  if (e.tasks.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final t in e.tasks)
+                          TaskPill(
+                            label: t.label,
+                            done: e.doneTaskIds.contains(t.id),
+                            warm: warm,
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (e.note != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      '« ${e.note} »',
+                      style: const TextStyle(
+                        fontStyle: FontStyle.italic,
+                        color: Palette.muted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ],
-                if (e.note != null) ...[
-                  const SizedBox(height: 8),
-                  Text('« ${e.note} »', style: theme.textTheme.bodyMedium),
-                ],
-              ],
+              ),
             ),
           ),
         ),
@@ -169,9 +192,57 @@ class AgendaTile extends StatelessWidget {
 
   static String _bookingSubtitle(Booking b) {
     if (b.status == EntryStatus.active) return formatCredits(b.cost);
-    if (b.cost == 0) return 'Annulée · ${formatCredits(b.refund ?? 0)} rendue(s)';
+    if (b.cost == 0) {
+      return 'Annulée · ${formatCredits(b.refund ?? 0)} rendue(s)';
+    }
     return 'Écourtée · ${formatCredits(b.cost)} utilisée(s), '
         '${b.refund ?? 0} rendue(s)';
+  }
+}
+
+/// Petite pastille de tâche, cochée ou non.
+class TaskPill extends StatelessWidget {
+  const TaskPill({
+    super.key,
+    required this.label,
+    this.done = false,
+    this.warm = false,
+  });
+
+  final String label;
+  final bool done;
+  final bool warm;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = done
+        ? Palette.mint
+        : (warm ? Palette.sandPale : Palette.mintPale);
+    final fg = warm && !done ? const Color(0xFF7A4A22) : Palette.forest;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (done) ...[
+            Icon(Icons.check_rounded, size: 16, color: fg),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -197,13 +268,10 @@ class _EntrySheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              switch (e) {
-                BookingEntry(:final booking) => formatPeriod(booking.period),
-                RequestEntry(:final request) => formatDayLong(request.day),
-              },
-              style: theme.textTheme.titleLarge,
-            ),
+            Text(switch (e) {
+              BookingEntry(:final booking) => formatPeriod(booking.period),
+              RequestEntry(:final request) => formatDayLong(request.day),
+            }, style: theme.textTheme.titleLarge),
             if (e.note != null) ...[
               const SizedBox(height: 8),
               Text('« ${e.note} »'),
@@ -220,11 +288,19 @@ class _EntrySheet extends StatelessWidget {
                   onChanged: e.isVoid
                       ? null
                       : (v) => switch (e) {
-                            BookingEntry(:final booking) =>
-                              hub.repo.setBookingTaskDone(booking, t.id, v ?? false),
-                            RequestEntry(:final request) =>
-                              hub.repo.setRequestTaskDone(request, t.id, v ?? false),
-                          },
+                          BookingEntry(:final booking) =>
+                            hub.repo.setBookingTaskDone(
+                              booking,
+                              t.id,
+                              v ?? false,
+                            ),
+                          RequestEntry(:final request) =>
+                            hub.repo.setRequestTaskDone(
+                              request,
+                              t.id,
+                              v ?? false,
+                            ),
+                        },
                 ),
             if (canCancel && e.status == EntryStatus.active) ...[
               const SizedBox(height: 12),
@@ -237,13 +313,13 @@ class _EntrySheet extends StatelessWidget {
   }
 
   AgendaEntry _fresh(DataHub hub) => switch (entry) {
-        BookingEntry(:final booking) => BookingEntry(
-            hub.bookings.firstWhere((b) => b.id == booking.id, orElse: () => booking),
-          ),
-        RequestEntry(:final request) => RequestEntry(
-            hub.requests.firstWhere((r) => r.id == request.id, orElse: () => request),
-          ),
-      };
+    BookingEntry(:final booking) => BookingEntry(
+      hub.bookings.firstWhere((b) => b.id == booking.id, orElse: () => booking),
+    ),
+    RequestEntry(:final request) => RequestEntry(
+      hub.requests.firstWhere((r) => r.id == request.id, orElse: () => request),
+    ),
+  };
 }
 
 class _CancelButton extends StatelessWidget {
@@ -268,9 +344,9 @@ class _CancelButton extends StatelessWidget {
         }
         message = outcome.isFull
             ? 'La réservation sera annulée et ${formatCredits(outcome.refund)} '
-                'te seront rendues.'
+                  'te seront rendues.'
             : 'La réservation sera écourtée : ${formatCredits(outcome.newCost)} '
-                'restent utilisées et ${formatCredits(outcome.refund)} te seront rendues.';
+                  'restent utilisées et ${formatCredits(outcome.refund)} te seront rendues.';
         action = () => hub.repo.cancelBooking(booking, outcome);
       case RequestEntry(:final request):
         if (request.day.isBefore(DateTime(now.year, now.month, now.day))) {

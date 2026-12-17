@@ -5,7 +5,11 @@ import '../../data/models.dart';
 
 /// Sélection de tâches dans le catalogue, avec création d'une nouvelle tâche à la volée.
 class TaskPicker extends StatelessWidget {
-  const TaskPicker({super.key, required this.selected, required this.onChanged});
+  const TaskPicker({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
 
   final List<TaskItem> selected;
   final ValueChanged<List<TaskItem>> onChanged;

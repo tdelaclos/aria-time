@@ -5,15 +5,16 @@
 // est protégé par l'authentification et par les règles de firestore.rules.
 
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform => switch (defaultTargetPlatform) {
-        TargetPlatform.android => android,
-        _ => throw UnsupportedError(
-            'Aria Time n\'est configuré que pour Android pour l\'instant.',
-          ),
-      };
+    TargetPlatform.android => android,
+    _ => throw UnsupportedError(
+      'Aria Time n\'est configuré que pour Android pour l\'instant.',
+    ),
+  };
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCEvF9q1ddYBNWncfX97DjL4XH_GsYa_vc',

@@ -55,9 +55,10 @@ class _RoleGateState extends State<_RoleGate> {
     _hub = DataHub(_repo, me);
     // Sans attendre : le catalogue par défaut et l'abonnement aux notifications.
     _repo.seedTasksIfEmpty().catchError((Object e) => debugPrint('seed: $e'));
-    registerForNotifications(_repo, me.uid).catchError(
-      (Object e) => debugPrint('notifications: $e'),
-    );
+    registerForNotifications(
+      _repo,
+      me.uid,
+    ).catchError((Object e) => debugPrint('notifications: $e'));
   }
 
   @override
@@ -89,9 +90,13 @@ class _RoleGateState extends State<_RoleGate> {
           child: ListenableBuilder(
             listenable: hub,
             builder: (context, _) {
-              if (hub.error != null) return _Problem(hub.error!, uid: widget.uid);
+              if (hub.error != null) {
+                return _Problem(hub.error!, uid: widget.uid);
+              }
               if (!hub.ready) return const _Loading();
-              return me.role == Role.aria ? const AriaHome() : const GiverHome();
+              return me.role == Role.aria
+                  ? const AriaHome()
+                  : const GiverHome();
             },
           ),
         );
@@ -127,7 +132,10 @@ class _Problem extends StatelessWidget {
             Text(message),
             const SizedBox(height: 24),
             const Text('Identifiant du compte (uid) :'),
-            SelectableText(uid, style: const TextStyle(fontFamily: 'monospace')),
+            SelectableText(
+              uid,
+              style: const TextStyle(fontFamily: 'monospace'),
+            ),
           ],
         ),
       ),

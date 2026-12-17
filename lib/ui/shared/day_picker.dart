@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/half_day.dart';
+import '../palette.dart';
 import 'format.dart';
 
 DateTime today() {
@@ -62,13 +63,19 @@ class SlotField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: Theme.of(context).textTheme.labelLarge),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            color: Palette.muted,
+          ),
+        ),
         const SizedBox(height: 6),
         Row(
           children: [
             Expanded(
               child: OutlinedButton.icon(
-                icon: const Icon(Icons.calendar_today, size: 18),
+                icon: const Icon(Icons.calendar_today_rounded, size: 18),
                 label: Text(day == null ? 'Choisir' : formatDay(day!)),
                 onPressed: onPickDay,
               ),

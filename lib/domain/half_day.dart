@@ -41,11 +41,11 @@ class Slot implements Comparable<Slot> {
 
   /// Moment où la demi-journée commence.
   DateTime get startsAt => DateTime(
-        date.year,
-        date.month,
-        date.day,
-        half == Half.am ? morningStartHour : afternoonStartHour,
-      );
+    date.year,
+    date.month,
+    date.day,
+    half == Half.am ? morningStartHour : afternoonStartHour,
+  );
 
   /// Clé texte triable, ex. `2026-12-15-am`.
   String get key => '${dateKey(date)}-${half.name}';

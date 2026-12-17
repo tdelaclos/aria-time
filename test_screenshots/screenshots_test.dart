@@ -15,6 +15,7 @@ import 'package:aria_time/domain/half_day.dart';
 import 'package:aria_time/ui/aria/aria_home.dart';
 import 'package:aria_time/ui/aria/booking_form.dart';
 import 'package:aria_time/ui/giver/giver_home.dart';
+import 'package:aria_time/ui/login_screen.dart';
 import 'package:aria_time/ui/theme.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/services.dart';
@@ -32,6 +33,16 @@ Future<void> _loadFont(String family, List<String> files) async {
   final loader = FontLoader(family);
   for (final f in files) {
     final bytes = File('$dir/$f').readAsBytesSync();
+    loader.addFont(Future.value(ByteData.view(bytes.buffer)));
+  }
+  await loader.load();
+}
+
+/// Polices de l'application (assets/fonts), que `flutter test` ne charge pas tout seul.
+Future<void> _loadAssetFont(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  for (final f in files) {
+    final bytes = File('assets/fonts/$f').readAsBytesSync();
     loader.addFont(Future.value(ByteData.view(bytes.buffer)));
   }
   await loader.load();
@@ -58,11 +69,18 @@ DateTime _previousWorkingDay(DateTime from) {
 Future<Repository> _seed() async {
   final db = FakeFirebaseFirestore();
   final repo = Repository(db);
-  await db.collection('users').doc('giver').set({'role': 'giver', 'name': 'Thomas'});
-  await db.collection('users').doc('aria').set({'role': 'aria', 'name': 'Aria'});
+  await db.collection('users').doc('giver').set({
+    'role': 'giver',
+    'name': 'Thomas',
+  });
+  await db.collection('users').doc('aria').set({
+    'role': 'aria',
+    'name': 'Aria',
+  });
   await repo.seedTasksIfEmpty();
   final tasks = {
-    for (final d in (await db.collection('tasks').get()).docs) d.id: TaskItem.fromDoc(d),
+    for (final d in (await db.collection('tasks').get()).docs)
+      d.id: TaskItem.fromDoc(d),
   };
 
   await repo.addGrant(6, note: 'Congés de Noël');
@@ -71,51 +89,57 @@ Future<Repository> _seed() async {
   final now = DateTime.now();
   // Réservation passée, tâches faites.
   final past = _previousWorkingDay(_previousWorkingDay(now));
-  await repo.createBooking(
-    Period(Slot(past, Half.am), Slot(past, Half.pm)),
-    [tasks['courses']!, tasks['linge']!],
-  );
+  await repo.createBooking(Period(Slot(past, Half.am), Slot(past, Half.pm)), [
+    tasks['courses']!,
+    tasks['linge']!,
+  ]);
   final pastDoc = (await db.collection('bookings').get()).docs.first;
-  await pastDoc.reference.update({'doneTaskIds': ['courses', 'linge']});
+  await pastDoc.reference.update({
+    'doneTaskIds': ['courses', 'linge'],
+  });
 
   // Réservation à venir : deux jours.
   final start = _nextWorkingDay(now, skip: 2);
   final end = _nextWorkingDay(start);
-  await repo.createBooking(
-    Period(Slot(start, Half.am), Slot(end, Half.pm)),
-    [tasks['menage']!, tasks['enfants']!, tasks['repas']!],
-    note: 'Une vraie pause, enfin !',
-  );
+  await repo.createBooking(Period(Slot(start, Half.am), Slot(end, Half.pm)), [
+    tasks['menage']!,
+    tasks['enfants']!,
+    tasks['repas']!,
+  ], note: 'Une vraie pause, enfin !');
 
   // Demande de tâches hors réservation.
   final requestDay = _nextWorkingDay(end, skip: 1);
-  await repo.createTaskRequest(
-    requestDay,
-    [tasks['rendez-vous']!, tasks['administratif']!],
-    note: 'Le dossier de la mutuelle',
-  );
+  await repo.createTaskRequest(requestDay, [
+    tasks['rendez-vous']!,
+    tasks['administratif']!,
+  ], note: 'Le dossier de la mutuelle');
   return repo;
 }
 
 /// Thème de l'application, avec la police d'émojis en secours (un téléphone Android a la sienne).
 ThemeData _theme() {
-  final t = appTheme(Brightness.light);
+  final t = appTheme();
   const fallback = ['NotoColorEmoji'];
   return t.copyWith(
     textTheme: t.textTheme.apply(fontFamilyFallback: fallback),
     primaryTextTheme: t.primaryTextTheme.apply(fontFamilyFallback: fallback),
+    chipTheme: t.chipTheme.copyWith(
+      labelStyle: t.chipTheme.labelStyle?.copyWith(
+        fontFamilyFallback: fallback,
+      ),
+    ),
   );
 }
 
 Widget _app(Widget home) => MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: _theme(),
-      locale: const Locale('fr', 'FR'),
-      supportedLocales: const [Locale('fr', 'FR')],
-      // « delegates » (au pluriel) inclut Material, Widgets et Cupertino.
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: home,
-    );
+  debugShowCheckedModeBanner: false,
+  theme: _theme(),
+  locale: const Locale('fr', 'FR'),
+  supportedLocales: const [Locale('fr', 'FR')],
+  // « delegates » (au pluriel) inclut Material, Widgets et Cupertino.
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  home: home,
+);
 
 void main() {
   setUpAll(() async {
@@ -126,8 +150,21 @@ void main() {
       'Roboto-Bold.ttf',
     ]);
     await _loadFont('MaterialIcons', ['MaterialIcons-Regular.otf']);
+    await _loadAssetFont('Nunito', [
+      'Nunito_400Regular.ttf',
+      'Nunito_600SemiBold.ttf',
+      'Nunito_700Bold.ttf',
+      'Nunito_800ExtraBold.ttf',
+    ]);
+    await _loadAssetFont('Fredoka', [
+      'Fredoka_500Medium.ttf',
+      'Fredoka_600SemiBold.ttf',
+      'Fredoka_700Bold.ttf',
+    ]);
     // Police d'émojis facultative (https://github.com/googlefonts/noto-emoji, 2D/fonts).
-    final emoji = File(Platform.environment['EMOJI_FONT'] ?? '/opt/fonts/NotoColorEmoji.ttf');
+    final emoji = File(
+      Platform.environment['EMOJI_FONT'] ?? '/opt/fonts/NotoColorEmoji.ttf',
+    );
     if (emoji.existsSync()) {
       final loader = FontLoader('NotoColorEmoji')
         ..addFont(Future.value(ByteData.view(emoji.readAsBytesSync().buffer)));
@@ -145,7 +182,11 @@ void main() {
     late DataHub hub;
     await tester.runAsync(() async {
       final repo = await _seed();
-      final me = AppUser(uid: role.name, role: role, name: role == Role.aria ? 'Aria' : 'Thomas');
+      final me = AppUser(
+        uid: role.name,
+        role: role,
+        name: role == Role.aria ? 'Aria' : 'Thomas',
+      );
       hub = DataHub(repo, me);
       while (!hub.ready) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -156,9 +197,9 @@ void main() {
   }
 
   Future<void> shoot(String name) => expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile('captures/$name.png'),
-      );
+    find.byType(MaterialApp),
+    matchesGoldenFile('captures/$name.png'),
+  );
 
   testWidgets('accueil d\'Aria', (tester) async {
     final hub = await prepare(tester, Role.aria);
@@ -169,7 +210,9 @@ void main() {
 
   testWidgets('réservation', (tester) async {
     final hub = await prepare(tester, Role.aria);
-    await tester.pumpWidget(_app(DataScope(hub: hub, child: const BookingForm())));
+    await tester.pumpWidget(
+      _app(DataScope(hub: hub, child: const BookingForm())),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Courses'));
     await tester.pump();
@@ -187,18 +230,38 @@ void main() {
     await shoot('3-aria-detail');
   });
 
+  testWidgets('choix de l\'action', (tester) async {
+    final hub = await prepare(tester, Role.aria);
+    await tester.pumpWidget(_app(DataScope(hub: hub, child: const AriaHome())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pumpAndSettle();
+    await shoot('3b-aria-plus');
+  });
+
+  testWidgets('connexion', (tester) async {
+    await prepare(tester, Role.aria);
+    await tester.pumpWidget(_app(const LoginScreen()));
+    await tester.pumpAndSettle();
+    await shoot('0-connexion');
+  });
+
   testWidgets('tableau de bord du donneur', (tester) async {
     final hub = await prepare(tester, Role.giver);
-    await tester.pumpWidget(_app(DataScope(hub: hub, child: const GiverHome())));
+    await tester.pumpWidget(
+      _app(DataScope(hub: hub, child: const GiverHome())),
+    );
     await tester.pumpAndSettle();
     await shoot('4-donneur-tableau-de-bord');
   });
 
   testWidgets('ajout de crédits', (tester) async {
     final hub = await prepare(tester, Role.giver);
-    await tester.pumpWidget(_app(DataScope(hub: hub, child: const GiverHome())));
+    await tester.pumpWidget(
+      _app(DataScope(hub: hub, child: const GiverHome())),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ajouter des crédits'));
+    await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.add).last);
     await tester.enterText(find.byType(TextField), 'Pont de l\'Ascension');

@@ -13,9 +13,8 @@ class Period {
   final Slot end;
 
   /// Demi-journées ouvrées couvertes : c'est le coût en crédits.
-  int get cost => slotsBetween(start, end)
-      .where((s) => isWorkingDay(s.date))
-      .length;
+  int get cost =>
+      slotsBetween(start, end).where((s) => isWorkingDay(s.date)).length;
 
   bool overlaps(Period other) => start <= other.end && other.start <= end;
 
@@ -113,7 +112,11 @@ String? validateTaskRequest({
 
 /// Résultat d'une annulation.
 class CancelOutcome {
-  const CancelOutcome({required this.newEnd, required this.newCost, required this.refund});
+  const CancelOutcome({
+    required this.newEnd,
+    required this.newCost,
+    required this.refund,
+  });
 
   /// Nouvelle fin de la période, ou `null` si la réservation est entièrement annulée.
   final Slot? newEnd;

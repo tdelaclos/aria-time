@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/data_hub.dart';
+import '../palette.dart';
 import '../shared/agenda.dart';
-import '../shared/balance_card.dart';
-import '../shared/sign_out_button.dart';
+import '../shared/decor.dart';
+import '../shared/format.dart';
+import '../shared/home_shell.dart';
 import 'booking_form.dart';
 import 'task_request_form.dart';
 
-/// Accueil d'Aria : son solde, ses réservations et demandes, et les deux actions.
+/// Accueil d'Aria : son solde au centre, ce qui est prévu, l'historique,
+/// et le bouton « + » pour réserver ou demander des tâches.
 class AriaHome extends StatelessWidget {
   const AriaHome({super.key});
 
@@ -15,58 +18,150 @@ class AriaHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final hub = DataScope.of(context);
     final agenda = splitAgenda(hub, DateTime.now());
+    final next = agenda.upcoming.whereType<BookingEntry>().firstOrNull;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Bonjour ${hub.me.name}'.trim()),
-        actions: const [SignOutButton()],
+    return HomeShell(
+      name: hub.me.name,
+      subtitle: 'Ce temps est pour toi.',
+      hero: CreditBlob(
+        label: 'Ton temps disponible',
+        balance: hub.balance,
+        footer: next == null
+            ? null
+            : 'Prochaine pause : ${formatDay(next.booking.start.date)}',
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-        children: [
-          BalanceCard(title: 'Ton temps disponible', balance: hub.balance),
-          const SizedBox(height: 24),
-          Text('À venir', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          if (agenda.upcoming.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Text('Rien de prévu pour l\'instant.'),
+      onAction: () => _showActions(context, hub),
+      tabs: [
+        HomeTab(
+          item: const NavItem(Icons.home_rounded, 'Accueil'),
+          build: (_) => [
+            SectionTitle(
+              'À venir',
+              trailing: agenda.upcoming.isEmpty
+                  ? null
+                  : '${agenda.upcoming.length}',
             ),
-          for (final e in agenda.upcoming) AgendaTile(entry: e, canCancel: true),
-          if (agenda.history.isNotEmpty)
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text('Historique (${agenda.history.length})'),
-              children: [
-                for (final e in agenda.history) AgendaTile(entry: e, canCancel: true),
-              ],
-            ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  icon: const Icon(Icons.event_available),
-                  label: const Text('Réserver'),
-                  onPressed: hub.balance > 0
-                      ? () => pushWithHub<void>(context, const BookingForm())
-                      : null,
-                ),
+            if (agenda.upcoming.isEmpty)
+              const EmptyState(
+                icon: Icons.spa_rounded,
+                text: 'Rien de prévu pour l\'instant.\nAppuie sur + pour réserver du temps.',
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  icon: const Icon(Icons.checklist),
-                  label: const Text('Tâches'),
-                  onPressed: () => pushWithHub<void>(context, const TaskRequestForm()),
-                ),
+            for (final e in agenda.upcoming)
+              AgendaTile(entry: e, canCancel: true),
+          ],
+        ),
+        HomeTab(
+          item: const NavItem(Icons.history_rounded, 'Historique'),
+          title: 'Historique',
+          build: (_) => [
+            if (agenda.history.isEmpty)
+              const EmptyState(
+                icon: Icons.history_rounded,
+                text: 'Pas encore d\'historique.',
+              ),
+            for (final e in agenda.history)
+              AgendaTile(entry: e, canCancel: true),
+          ],
+        ),
+      ],
+    );
+  }
+
+  void _showActions(BuildContext context, DataHub hub) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Que veux-tu faire ?', style: display(24)),
+              const SizedBox(height: 16),
+              _ActionCard(
+                icon: Icons.event_available_rounded,
+                title: 'Réserver du temps',
+                subtitle: hub.balance > 0
+                    ? 'Avec tes crédits · ${formatCredits(hub.balance)} disponible(s)'
+                    : 'Plus de crédit disponible pour l\'instant',
+                onTap: hub.balance > 0
+                    ? () {
+                        Navigator.pop(sheetContext);
+                        pushWithHub<void>(context, const BookingForm());
+                      }
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              _ActionCard(
+                icon: Icons.checklist_rounded,
+                warm: true,
+                title: 'Demander des tâches',
+                subtitle: 'Un jour non réservé, sans crédit',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  pushWithHub<void>(context, const TaskRequestForm());
+                },
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionCard extends StatelessWidget {
+  const _ActionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.warm = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+  final bool warm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: onTap == null ? 0.5 : 1,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(26),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                IconTile(icon: icon, warm: warm, size: 56),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: display(19)),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          color: Palette.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: Palette.muted),
+              ],
+            ),
           ),
         ),
       ),
