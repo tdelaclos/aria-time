@@ -81,7 +81,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      'Aria Time',
+                      'Pour toi',
                       textAlign: TextAlign.center,
                       style: display(40, color: Colors.white),
                     ),

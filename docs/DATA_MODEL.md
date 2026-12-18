@@ -20,6 +20,7 @@ Crédits ajoutés par le donneur.
 | `halfDays` | int > 0 | Nombre de demi-journées ajoutées |
 | `note` | string? | Ex. « congés de Noël » |
 | `revoked` | bool | `true` si l'ajout a été retiré |
+| `archived` | bool? | `true` après « Effacer la liste » : masqué, mais toujours compté dans le solde |
 | `createdAt` | timestamp | |
 
 ## `bookings/{id}`
@@ -33,9 +34,10 @@ Réservations d'Aria.
 | `cost` | int | Demi-journées ouvrées réellement consommées (0 si annulée avant le début) |
 | `status` | `"active"` \| `"cancelled"` | |
 | `refund` | int? | Crédits rendus lors de l'annulation |
-| `tasks` | `{id, label}[]` | Copie des tâches au moment de la réservation |
+| `tasks` | `{id, label}[]` | Copie des tâches au moment de la réservation ; Aria peut en retirer |
 | `doneTaskIds` | string[] | Tâches cochées comme faites |
 | `note` | string? | |
+| `archived` | bool? | `true` après « Effacer l'historique » : masquée, mais toujours comptée dans le solde |
 | `createdAt`, `cancelledAt` | timestamp | |
 
 ## `taskRequests/{id}`
@@ -48,6 +50,7 @@ Demandes de tâches un jour non réservé (sans crédit).
 | `tasks` | `{id, label}[]` | |
 | `doneTaskIds` | string[] | |
 | `note` | string? | |
+| `archived` | bool? | `true` après « Effacer l'historique » |
 | `createdAt`, `cancelledAt` | timestamp | |
 
 ## `tasks/{id}`
@@ -66,3 +69,5 @@ Le solde n'est pas stocké : chaque téléphone le calcule.
 ```
 solde = Σ grants.halfDays (non retirés) − Σ bookings.cost
 ```
+
+Les entrées archivées restent dans ces deux sommes.

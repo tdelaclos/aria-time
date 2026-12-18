@@ -26,10 +26,11 @@ void main() {
     });
 
     test('les clés se trient comme les demi-journées', () {
-      final keys = [pm(2026, 12, 15), am(2026, 12, 15), am(2026, 12, 14)]
-          .map((s) => s.key)
-          .toList()
-        ..sort();
+      final keys = [
+        pm(2026, 12, 15),
+        am(2026, 12, 15),
+        am(2026, 12, 14),
+      ].map((s) => s.key).toList()..sort();
       expect(keys, ['2026-12-14-am', '2026-12-15-am', '2026-12-15-pm']);
     });
   });

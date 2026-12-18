@@ -20,7 +20,7 @@ class AriaTimeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Aria Time',
+      title: 'Pour toi',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messengerKey,
       theme: appTheme(),

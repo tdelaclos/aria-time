@@ -4,6 +4,9 @@
 
 ## 1. Contexte
 
+L'application s'appelle **« Pour toi »**, avec un sablier pour icône.
+
+
 L'idée est d'offrir « du temps » à Aria. Je pose des jours de congé pour la décharger de certaines tâches.
 Ces jours deviennent des **crédits** qu'elle dépense librement : elle réserve des créneaux sur un calendrier
 et peut y associer des tâches à me déléguer.
@@ -50,6 +53,8 @@ Pour l'instant, la v1 tourne sur deux Android. Une version iOS pour le donneur p
 - Aria peut **créer une nouvelle tâche** à la volée. Elle rejoint alors le catalogue et sera plus facile à sélectionner la fois suivante.
 - Une réservation peut avoir **0 à n tâches** associées.
 - *Bonus* : cocher une tâche comme faite.
+- Aria peut **retirer une tâche** d'une réservation ou d'une demande à venir, sans annuler le reste.
+  Si c'était la seule tâche d'une demande, la demande est annulée. Le donneur est notifié.
 
 ### 3.4 Demandes de tâches hors réservation
 - Aria peut **envoyer des tâches à faire un jour non réservé**. Elle choisit un jour et des tâches
@@ -62,9 +67,10 @@ Côté donneur :
 1. **À la création d'une réservation** : la notification indique la période, le nombre de demi-journées et les tâches.
 2. **À l'annulation d'une réservation**, avec le nombre de crédits rendus.
 3. **À la réception d'une demande de tâches hors réservation.**
+4. **Au retrait d'une tâche** d'une réservation ou d'une demande.
 
 Côté Aria :
-4. **À l'ajout de crédits** : la notification indique le nombre de crédits ajoutés.
+5. **À l'ajout de crédits** : la notification indique le nombre de crédits ajoutés.
 
 ### 3.7 Horaires des demi-journées
 - Le **matin** commence à 8 h et l'**après-midi** à 13 h (heure de Paris).
@@ -75,7 +81,13 @@ Côté Aria :
 - Solde actuel, crédits accordés et crédits consommés.
 - Réservations à venir et passées, avec leurs tâches.
 - Demandes de tâches hors réservation.
-- Vue calendrier des créneaux réservés et des demandes. *(Pas encore faite : la v1 affiche une liste chronologique.)*
+- **Vue calendrier** mensuelle, pour les deux : demi-journées réservées, demandes de tâches,
+  week-ends et jours fériés. Un appui sur un jour affiche son détail.
+
+### 3.6 bis Effacer les historiques
+- « Effacer l'historique » masque les réservations et les demandes passées ou annulées, sur les deux téléphones.
+- « Effacer la liste » (donneur) masque les lignes de la liste des crédits accordés.
+- Rien n'est supprimé de la base : les entrées sont **archivées**, et le **solde ne change pas**.
 
 ## 4. Pistes pour la v2
 

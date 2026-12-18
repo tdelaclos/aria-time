@@ -230,6 +230,33 @@ void main() {
     await shoot('3-aria-detail');
   });
 
+  testWidgets('calendrier', (tester) async {
+    final hub = await prepare(tester, Role.aria);
+    await tester.pumpWidget(_app(DataScope(hub: hub, child: const AriaHome())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Calendrier'));
+    await tester.pumpAndSettle();
+    await shoot('6-calendrier');
+  });
+
+  testWidgets('historique', (tester) async {
+    final hub = await prepare(tester, Role.aria);
+    await tester.pumpWidget(_app(DataScope(hub: hub, child: const AriaHome())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Historique'));
+    await tester.pumpAndSettle();
+    await shoot('7-historique');
+  });
+
+  testWidgets('crédits accordés', (tester) async {
+    final hub = await prepare(tester, Role.giver);
+    await tester.pumpWidget(_app(DataScope(hub: hub, child: const GiverHome())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Crédits'));
+    await tester.pumpAndSettle();
+    await shoot('8-donneur-credits');
+  });
+
   testWidgets('choix de l\'action', (tester) async {
     final hub = await prepare(tester, Role.aria);
     await tester.pumpWidget(_app(DataScope(hub: hub, child: const AriaHome())));

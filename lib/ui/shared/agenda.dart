@@ -74,9 +74,10 @@ class RequestEntry extends AgendaEntry {
   DataHub hub,
   DateTime now,
 ) {
+  // Les entrées archivées (« Effacer l'historique ») ne s'affichent plus nulle part.
   final all = <AgendaEntry>[
-    ...hub.bookings.map(BookingEntry.new),
-    ...hub.requests.map(RequestEntry.new),
+    ...hub.bookings.where((b) => !b.archived).map(BookingEntry.new),
+    ...hub.requests.where((r) => !r.archived).map(RequestEntry.new),
   ];
   final upcoming = all.where((e) => e.isUpcoming(now)).toList()
     ..sort((a, b) => a.firstDay.compareTo(b.firstDay));
@@ -200,6 +201,58 @@ class AgendaTile extends StatelessWidget {
   }
 }
 
+/// Ligne de tâche dans le détail : case « faite » et, pour Aria, bouton pour la retirer.
+class _TaskRow extends StatelessWidget {
+  const _TaskRow({
+    required this.label,
+    required this.done,
+    required this.onDone,
+    required this.onRemove,
+  });
+
+  final String label;
+  final bool done;
+  final ValueChanged<bool>? onDone;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          Checkbox(
+            value: done,
+            onChanged: onDone == null ? null : (v) => onDone!(v ?? false),
+          ),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                decoration: done ? TextDecoration.lineThrough : null,
+                color: done ? Palette.muted : Palette.ink,
+              ),
+            ),
+          ),
+          if (onRemove != null)
+            IconButton(
+              tooltip: 'Retirer cette tâche',
+              icon: const Icon(Icons.close_rounded, color: Palette.muted),
+              onPressed: onRemove,
+            )
+          else
+            const SizedBox(width: 12),
+        ],
+      ),
+    );
+  }
+}
+
 /// Petite pastille de tâche, cochée ou non.
 class TaskPill extends StatelessWidget {
   const TaskPill({
@@ -281,26 +334,24 @@ class _EntrySheet extends StatelessWidget {
               const Text('Aucune tâche associée.')
             else
               for (final t in e.tasks)
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(t.label),
-                  value: e.doneTaskIds.contains(t.id),
-                  onChanged: e.isVoid
+                _TaskRow(
+                  label: t.label,
+                  done: e.doneTaskIds.contains(t.id),
+                  onDone: e.isVoid
                       ? null
                       : (v) => switch (e) {
                           BookingEntry(:final booking) =>
-                            hub.repo.setBookingTaskDone(
-                              booking,
-                              t.id,
-                              v ?? false,
-                            ),
+                            hub.repo.setBookingTaskDone(booking, t.id, v),
                           RequestEntry(:final request) =>
-                            hub.repo.setRequestTaskDone(
-                              request,
-                              t.id,
-                              v ?? false,
-                            ),
+                            hub.repo.setRequestTaskDone(request, t.id, v),
                         },
+                  // Aria peut retirer une tâche tant que l'entrée est active et à venir.
+                  onRemove:
+                      canCancel &&
+                          e.status == EntryStatus.active &&
+                          e.isUpcoming(now)
+                      ? () => _removeTask(context, hub, e, t)
+                      : null,
                 ),
             if (canCancel && e.status == EntryStatus.active) ...[
               const SizedBox(height: 12),
@@ -310,6 +361,43 @@ class _EntrySheet extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _removeTask(
+    BuildContext context,
+    DataHub hub,
+    AgendaEntry e,
+    TaskRef t,
+  ) async {
+    final last = e is RequestEntry && e.tasks.length == 1;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Retirer cette tâche ?'),
+        content: Text(
+          last
+              ? '« ${t.label} » est la seule tâche de cette demande : '
+                    'la demande sera annulée.'
+              : '« ${t.label} » sera retirée. Le reste ne change pas.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Non'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Retirer'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await switch (e) {
+      BookingEntry(:final booking) => hub.repo.removeBookingTask(booking, t.id),
+      RequestEntry(:final request) => hub.repo.removeRequestTask(request, t.id),
+    };
+    if (last && context.mounted) Navigator.pop(context);
   }
 
   AgendaEntry _fresh(DataHub hub) => switch (entry) {
@@ -384,6 +472,77 @@ class _CancelButton extends StatelessWidget {
         await action();
         if (context.mounted) Navigator.pop(context);
       },
+    );
+  }
+}
+
+/// Bouton « Effacer » en tête d'une liste : demande confirmation, puis archive.
+/// Rien n'est supprimé de la base, et le solde ne change pas.
+class ClearListButton extends StatelessWidget {
+  const ClearListButton({
+    super.key,
+    required this.label,
+    required this.message,
+    required this.onConfirm,
+  });
+
+  final String label;
+  final String message;
+  final Future<void> Function() onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: OutlinedButton.icon(
+          icon: const Icon(Icons.delete_sweep_rounded, size: 20),
+          label: Text(label),
+          onPressed: () async {
+            final ok = await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: Text('$label ?'),
+                content: Text(message),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Non'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Effacer'),
+                  ),
+                ],
+              ),
+            );
+            if (ok == true) await onConfirm();
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Bouton « Effacer l'historique » : archive les réservations et demandes passées ou annulées.
+class ClearHistoryButton extends StatelessWidget {
+  const ClearHistoryButton({super.key, required this.history});
+
+  final List<AgendaEntry> history;
+
+  @override
+  Widget build(BuildContext context) {
+    final hub = DataScope.of(context);
+    return ClearListButton(
+      label: 'Effacer l\'historique',
+      message:
+          'Les réservations et demandes passées ou annulées ne s\'afficheront '
+          'plus, sur vos deux téléphones. Le solde ne change pas.',
+      onConfirm: () => hub.repo.archiveEntries(
+        bookings: history.whereType<BookingEntry>().map((e) => e.booking),
+        requests: history.whereType<RequestEntry>().map((e) => e.request),
+      ),
     );
   }
 }

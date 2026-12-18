@@ -1,7 +1,7 @@
 name: aria_time
 description: "Offrir du temps : des crédits de demi-journées à réserver, avec des tâches à déléguer."
 publish_to: 'none'
-version: 0.2.0+3
+version: 0.3.0+4
 
 environment:
   sdk: ^3.14.0
@@ -23,6 +23,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: any
   fake_cloud_firestore: ^4.5.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -46,3 +47,13 @@ flutter:
           weight: 600
         - asset: assets/fonts/Fredoka_700Bold.ttf
           weight: 700
+
+# Icône de l'application : `dart run flutter_launcher_icons`
+# (les images viennent de `flutter test tool/render_icons_test.dart`).
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: false
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "assets/icon/background.png"
+  adaptive_icon_foreground: "assets/icon/foreground.png"
+  adaptive_icon_monochrome: "assets/icon/foreground.png"

@@ -1,5 +1,9 @@
+include: package:flutter_lints/flutter.yaml
+
 analyzer:
+  # Outils Node (règles Firestore, Cloud Functions) : rien à analyser côté Dart.
   exclude:
+    - rules-test/**
+    - functions/**
     - build/**
     - android/**
-include: package:flutter_lints/flutter.yaml

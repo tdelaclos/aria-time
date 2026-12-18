@@ -63,6 +63,8 @@ class TaskRef {
   final String id;
   final String label;
 
+  Map<String, dynamic> toMap() => {'id': id, 'label': label};
+
   static List<TaskRef> listFrom(Object? raw) => ((raw as List?) ?? const [])
       .map((e) => TaskRef(e['id'] as String, e['label'] as String))
       .toList();
@@ -76,6 +78,7 @@ class Grant {
     required this.id,
     required this.halfDays,
     required this.revoked,
+    this.archived = false,
     this.note,
     this.createdAt,
   });
@@ -83,6 +86,9 @@ class Grant {
   final String id;
   final int halfDays;
   final bool revoked;
+
+  /// Masqué de la liste après « Effacer » ; reste compté dans le solde.
+  final bool archived;
   final String? note;
   final DateTime? createdAt;
 
@@ -92,6 +98,7 @@ class Grant {
       id: doc.id,
       halfDays: (d['halfDays'] as num).toInt(),
       revoked: (d['revoked'] as bool?) ?? false,
+      archived: (d['archived'] as bool?) ?? false,
       note: d['note'] as String?,
       createdAt: _date(d['createdAt']),
     );
@@ -113,11 +120,15 @@ class Booking {
     required this.doneTaskIds,
     this.note,
     this.refund,
+    this.archived = false,
     this.createdAt,
   });
 
   final String id;
   final Slot start;
+
+  /// Masquée de l'historique après « Effacer » ; reste comptée dans le solde.
+  final bool archived;
 
   /// Fin actuelle (avancée en cas d'annulation en cours de période).
   final Slot end;
@@ -158,6 +169,7 @@ class Booking {
       doneTaskIds: Set<String>.from((d['doneTaskIds'] as List?) ?? const []),
       note: d['note'] as String?,
       refund: (d['refund'] as num?)?.toInt(),
+      archived: (d['archived'] as bool?) ?? false,
       createdAt: _date(d['createdAt']),
     );
   }
@@ -172,11 +184,15 @@ class TaskRequest {
     required this.tasks,
     required this.doneTaskIds,
     this.note,
+    this.archived = false,
     this.createdAt,
   });
 
   final String id;
   final DateTime day;
+
+  /// Masquée de l'historique après « Effacer ».
+  final bool archived;
   final EntryStatus status;
   final List<TaskRef> tasks;
   final Set<String> doneTaskIds;
@@ -192,6 +208,7 @@ class TaskRequest {
       tasks: TaskRef.listFrom(d['tasks']),
       doneTaskIds: Set<String>.from((d['doneTaskIds'] as List?) ?? const []),
       note: d['note'] as String?,
+      archived: (d['archived'] as bool?) ?? false,
       createdAt: _date(d['createdAt']),
     );
   }

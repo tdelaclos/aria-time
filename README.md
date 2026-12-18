@@ -1,4 +1,6 @@
-# Aria Time
+# Pour toi
+
+*(dépôt `aria-time`)*
 
 Application privée pour offrir du temps : des crédits de demi-journées qu'Aria réserve sur un calendrier,
 avec des tâches à déléguer. Le donneur est notifié de chaque réservation, annulation et demande de tâches.
@@ -26,6 +28,9 @@ lib/
   ui/          écrans : connexion, accueil d'Aria, tableau de bord du donneur
 test/          tests unitaires des règles métier
 functions/     Cloud Functions (TypeScript) qui envoient les notifications
+rules-test/    tests des règles Firestore dans l'émulateur
+test_screenshots/  captures d'écran avec des données d'exemple
+tool/          génération des icônes (sablier)
 ```
 
 ## Commandes utiles
@@ -35,5 +40,8 @@ flutter test                         # tests des règles métier
 flutter run                          # lancer sur un téléphone branché
 flutter build apk --release          # produire l'APK à installer
 cd functions && npm test             # tests des textes de notification
+cd rules-test && npm install && npm test   # tests des règles (Java 21+)
+flutter test test_screenshots --update-goldens   # captures d'écran
+flutter test tool/render_icons_test.dart && dart run flutter_launcher_icons   # icônes
 firebase deploy --only firestore,functions
 ```

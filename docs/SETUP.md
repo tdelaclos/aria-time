@@ -87,10 +87,17 @@ firebase deploy --only firestore,functions
 Le premier déploiement peut prendre quelques minutes et demander d'activer certaines API Google Cloud :
 réponds oui.
 
-Plus tard, pour récupérer les dernières modifications avant un nouveau déploiement :
+### Mettre à jour le serveur
+
+Quand une nouvelle version modifie les règles ou les notifications (c'est le cas de la 0.3.0),
+redéploie depuis la racine du dépôt :
 ```powershell
 cd $HOME\Documents\aria-time
 git pull
+cd functions
+npm install
+cd ..
+firebase deploy --only firestore,functions
 ```
 
 ## 5. Déclarer les deux comptes

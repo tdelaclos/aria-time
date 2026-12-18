@@ -6,6 +6,7 @@ import '../shared/agenda.dart';
 import '../shared/decor.dart';
 import '../shared/format.dart';
 import '../shared/home_shell.dart';
+import '../shared/month_calendar.dart';
 import 'booking_form.dart';
 import 'task_request_form.dart';
 
@@ -51,9 +52,16 @@ class AriaHome extends StatelessWidget {
           ],
         ),
         HomeTab(
+          item: const NavItem(Icons.calendar_month_rounded, 'Calendrier'),
+          title: 'Calendrier',
+          build: (_) => [const MonthCalendar(canCancel: true)],
+        ),
+        HomeTab(
           item: const NavItem(Icons.history_rounded, 'Historique'),
           title: 'Historique',
           build: (_) => [
+            if (agenda.history.isNotEmpty)
+              ClearHistoryButton(history: agenda.history),
             if (agenda.history.isEmpty)
               const EmptyState(
                 icon: Icons.history_rounded,

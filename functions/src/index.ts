@@ -65,11 +65,29 @@ export const onBookingCreated = onDocumentCreated("bookings/{id}", async (event)
   );
 });
 
-/** Aria annule une réservation → notification au donneur. */
+/** Libellés des tâches présentes avant et absentes après. */
+function removedTasks(before: FirebaseFirestore.DocumentData, after: FirebaseFirestore.DocumentData): string[] {
+  const kept = new Set(((after.tasks ?? []) as {id: string}[]).map((t) => t.id));
+  return ((before.tasks ?? []) as {id: string; label: string}[])
+    .filter((t) => !kept.has(t.id))
+    .map((t) => t.label);
+}
+
+/** Aria annule une réservation ou en retire une tâche → notification au donneur. */
 export const onBookingUpdated = onDocumentUpdated("bookings/{id}", async (event) => {
   const before = event.data?.before.data();
   const after = event.data?.after.data();
   if (!before || !after) return;
+
+  const removed = after.status === "active" ? removedTasks(before, after) : [];
+  if (removed.length > 0) {
+    await notify(
+      "giver",
+      "Tâche retirée",
+      `${formatPeriod(after.start, after.end)}\nPlus besoin : ${removed.join(", ")}`,
+    );
+    return;
+  }
   if (before.status !== "active" || after.status !== "cancelled") return;
 
   const period = formatPeriod(before.start, before.end);
@@ -91,11 +109,21 @@ export const onTaskRequestCreated = onDocumentCreated("taskRequests/{id}", async
   );
 });
 
-/** Aria annule une demande de tâches → notification au donneur. */
+/** Aria annule une demande de tâches ou en retire une tâche → notification au donneur. */
 export const onTaskRequestUpdated = onDocumentUpdated("taskRequests/{id}", async (event) => {
   const before = event.data?.before.data();
   const after = event.data?.after.data();
   if (!before || !after) return;
+
+  const removed = after.status === "active" ? removedTasks(before, after) : [];
+  if (removed.length > 0) {
+    await notify(
+      "giver",
+      "Tâche retirée",
+      `Pour ${formatDay(after.day)}\nPlus besoin : ${removed.join(", ")}`,
+    );
+    return;
+  }
   if (before.status !== "active" || after.status !== "cancelled") return;
   await notify("giver", "Demande de tâches annulée", `Pour ${formatDay(after.day)}`);
 });

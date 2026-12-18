@@ -7,6 +7,7 @@ import '../shared/agenda.dart';
 import '../shared/decor.dart';
 import '../shared/format.dart';
 import '../shared/home_shell.dart';
+import '../shared/month_calendar.dart';
 
 /// Tableau de bord du donneur : solde d'Aria au centre, agenda, historique, crédits accordés,
 /// et le bouton « + » pour ajouter des crédits.
@@ -17,6 +18,7 @@ class GiverHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final hub = DataScope.of(context);
     final agenda = splitAgenda(hub, DateTime.now());
+    final grants = hub.grants.where((g) => !g.archived).toList();
 
     return HomeShell(
       name: hub.me.name,
@@ -46,9 +48,16 @@ class GiverHome extends StatelessWidget {
           ],
         ),
         HomeTab(
+          item: const NavItem(Icons.calendar_month_rounded, 'Calendrier'),
+          title: 'Calendrier',
+          build: (_) => [const MonthCalendar()],
+        ),
+        HomeTab(
           item: const NavItem(Icons.history_rounded, 'Historique'),
           title: 'Historique',
           build: (_) => [
+            if (agenda.history.isNotEmpty)
+              ClearHistoryButton(history: agenda.history),
             if (agenda.history.isEmpty)
               const EmptyState(
                 icon: Icons.history_rounded,
@@ -61,12 +70,20 @@ class GiverHome extends StatelessWidget {
           item: const NavItem(Icons.redeem_rounded, 'Crédits'),
           title: 'Crédits accordés',
           build: (_) => [
-            if (hub.grants.isEmpty)
+            if (grants.isNotEmpty)
+              ClearListButton(
+                label: 'Effacer la liste',
+                message:
+                    'Ces lignes ne s\'afficheront plus. Les crédits restent '
+                    'acquis : le solde d\'Aria ne change pas.',
+                onConfirm: () => hub.repo.archiveGrants(grants),
+              ),
+            if (grants.isEmpty)
               const EmptyState(
                 icon: Icons.redeem_rounded,
                 text: 'Appuie sur + pour offrir du temps à Aria.',
               ),
-            for (final g in hub.grants) _GrantTile(grant: g),
+            for (final g in grants) _GrantTile(grant: g),
           ],
         ),
       ],

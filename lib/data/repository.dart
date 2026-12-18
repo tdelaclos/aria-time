@@ -135,6 +135,58 @@ class Repository {
         'cancelledAt': FieldValue.serverTimestamp(),
       });
 
+  // ---------- Retrait d'une tâche (Aria) ----------
+
+  /// Retire une tâche d'une réservation. Les autres tâches et la réservation sont conservées.
+  Future<void> removeBookingTask(Booking b, String taskId) =>
+      _bookings.doc(b.id).update({
+        'tasks': [
+          for (final t in b.tasks)
+            if (t.id != taskId) t.toMap(),
+        ],
+        'doneTaskIds': FieldValue.arrayRemove([taskId]),
+      });
+
+  /// Retire une tâche d'une demande. S'il n'en reste aucune, la demande est annulée.
+  Future<void> removeRequestTask(TaskRequest r, String taskId) {
+    final remaining = [
+      for (final t in r.tasks)
+        if (t.id != taskId) t.toMap(),
+    ];
+    if (remaining.isEmpty) return cancelTaskRequest(r);
+    return _requests.doc(r.id).update({
+      'tasks': remaining,
+      'doneTaskIds': FieldValue.arrayRemove([taskId]),
+    });
+  }
+
+  // ---------- Effacer les historiques (archivage) ----------
+
+  /// Masque des réservations et des demandes passées, sur les deux téléphones.
+  /// Rien n'est supprimé, et le solde ne change pas.
+  Future<void> archiveEntries({
+    required Iterable<Booking> bookings,
+    required Iterable<TaskRequest> requests,
+  }) async {
+    final batch = db.batch();
+    for (final b in bookings) {
+      batch.update(_bookings.doc(b.id), {'archived': true});
+    }
+    for (final r in requests) {
+      batch.update(_requests.doc(r.id), {'archived': true});
+    }
+    await batch.commit();
+  }
+
+  /// Masque des lignes de la liste des crédits accordés. Le solde ne change pas.
+  Future<void> archiveGrants(Iterable<Grant> grants) async {
+    final batch = db.batch();
+    for (final g in grants) {
+      batch.update(_grants.doc(g.id), {'archived': true});
+    }
+    await batch.commit();
+  }
+
   // ---------- Tâches faites (bonus) ----------
 
   Future<void> setBookingTaskDone(Booking b, String taskId, bool done) =>
