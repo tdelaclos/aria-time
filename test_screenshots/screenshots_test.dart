@@ -16,6 +16,7 @@ import 'package:aria_time/ui/aria/aria_home.dart';
 import 'package:aria_time/ui/aria/booking_form.dart';
 import 'package:aria_time/ui/giver/giver_home.dart';
 import 'package:aria_time/ui/login_screen.dart';
+import 'package:aria_time/ui/shared/confirmation_screen.dart';
 import 'package:aria_time/ui/theme.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/services.dart';
@@ -66,7 +67,7 @@ DateTime _previousWorkingDay(DateTime from) {
 }
 
 /// Remplit une base Firestore simulée avec un scénario réaliste.
-Future<Repository> _seed() async {
+Future<Repository> _seed({bool pauseToday = false}) async {
   final db = FakeFirebaseFirestore();
   final repo = Repository(db);
   await db.collection('users').doc('giver').set({
@@ -107,6 +108,13 @@ Future<Repository> _seed() async {
     tasks['repas']!,
   ], note: 'Une vraie pause, enfin !');
 
+  // Jour de pause : une réservation qui couvre aujourd'hui.
+  if (pauseToday) {
+    await repo.createBooking(Period(Slot(now, Half.am), Slot(now, Half.pm)), [
+      tasks['courses']!,
+    ]);
+  }
+
   // Demande de tâches hors réservation.
   final requestDay = _nextWorkingDay(end, skip: 1);
   await repo.createTaskRequest(requestDay, [
@@ -117,8 +125,8 @@ Future<Repository> _seed() async {
 }
 
 /// Thème de l'application, avec la police d'émojis en secours (un téléphone Android a la sienne).
-ThemeData _theme() {
-  final t = appTheme();
+ThemeData _theme(Role role, Brightness brightness) {
+  final t = appTheme(brightness: brightness, warmHero: role == Role.aria);
   const fallback = ['NotoColorEmoji'];
   return t.copyWith(
     textTheme: t.textTheme.apply(fontFamilyFallback: fallback),
@@ -131,15 +139,16 @@ ThemeData _theme() {
   );
 }
 
-Widget _app(Widget home) => MaterialApp(
-  debugShowCheckedModeBanner: false,
-  theme: _theme(),
-  locale: const Locale('fr', 'FR'),
-  supportedLocales: const [Locale('fr', 'FR')],
-  // « delegates » (au pluriel) inclut Material, Widgets et Cupertino.
-  localizationsDelegates: GlobalMaterialLocalizations.delegates,
-  home: home,
-);
+Widget _app(Widget home, {Role role = Role.aria, bool dark = false}) =>
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: _theme(role, dark ? Brightness.dark : Brightness.light),
+      locale: const Locale('fr', 'FR'),
+      supportedLocales: const [Locale('fr', 'FR')],
+      // « delegates » (au pluriel) inclut Material, Widgets et Cupertino.
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: home,
+    );
 
 void main() {
   setUpAll(() async {
@@ -172,7 +181,11 @@ void main() {
     }
   });
 
-  Future<DataHub> prepare(WidgetTester tester, Role role) async {
+  Future<DataHub> prepare(
+    WidgetTester tester,
+    Role role, {
+    bool pauseToday = false,
+  }) async {
     debugDisableShadows = false;
     tester.view.physicalSize = _phone * _ratio;
     tester.view.devicePixelRatio = _ratio;
@@ -181,7 +194,7 @@ void main() {
 
     late DataHub hub;
     await tester.runAsync(() async {
-      final repo = await _seed();
+      final repo = await _seed(pauseToday: pauseToday);
       final me = AppUser(
         uid: role.name,
         role: role,
@@ -201,98 +214,100 @@ void main() {
     matchesGoldenFile('captures/$name.png'),
   );
 
-  testWidgets('accueil d\'Aria', (tester) async {
-    final hub = await prepare(tester, Role.aria);
-    await tester.pumpWidget(_app(DataScope(hub: hub, child: const AriaHome())));
-    await tester.pumpAndSettle();
-    await shoot('1-aria-accueil');
-  });
-
-  testWidgets('réservation', (tester) async {
-    final hub = await prepare(tester, Role.aria);
+  Future<void> home(
+    WidgetTester tester,
+    Role role, {
+    bool dark = false,
+    bool pauseToday = false,
+  }) async {
+    final hub = await prepare(tester, role, pauseToday: pauseToday);
+    final screen = role == Role.aria ? const AriaHome() : const GiverHome();
     await tester.pumpWidget(
-      _app(DataScope(hub: hub, child: const BookingForm())),
+      _app(
+        DataScope(hub: hub, child: screen),
+        role: role,
+        dark: dark,
+      ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Courses'));
-    await tester.pump();
-    await tester.tap(find.textContaining('Repas'));
-    await tester.pumpAndSettle();
-    await shoot('2-aria-reserver');
+  }
+
+  for (final dark in [false, true]) {
+    final mode = dark ? 'sombre' : 'clair';
+
+    testWidgets('accueil d\'Aria ($mode)', (tester) async {
+      await home(tester, Role.aria, dark: dark);
+      await shoot('1-aria-accueil-$mode');
+    });
+
+    testWidgets('tableau de bord du donneur ($mode)', (tester) async {
+      await home(tester, Role.giver, dark: dark);
+      await shoot('5-donneur-$mode');
+    });
+
+    testWidgets('calendrier d\'Aria ($mode)', (tester) async {
+      await home(tester, Role.aria, dark: dark);
+      await tester.tap(find.text('Calendrier'));
+      await tester.pumpAndSettle();
+      await shoot('4-aria-calendrier-$mode');
+    });
+
+    testWidgets('réservation ($mode)', (tester) async {
+      final hub = await prepare(tester, Role.aria);
+      await tester.pumpWidget(
+        _app(
+          DataScope(hub: hub, child: const BookingForm()),
+          dark: dark,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Courses'));
+      await tester.pump();
+      await tester.tap(find.textContaining('Repas'));
+      await tester.pumpAndSettle();
+      await shoot('3-aria-reserver-$mode');
+    });
+  }
+
+  testWidgets('jour de pause', (tester) async {
+    await home(tester, Role.aria, pauseToday: true);
+    await shoot('2-aria-jour-de-pause');
   });
 
-  testWidgets('détail d\'une réservation', (tester) async {
-    final hub = await prepare(tester, Role.aria);
-    await tester.pumpWidget(_app(DataScope(hub: hub, child: const AriaHome())));
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Une vraie pause'));
-    await tester.pumpAndSettle();
-    await shoot('3-aria-detail');
-  });
-
-  testWidgets('calendrier', (tester) async {
-    final hub = await prepare(tester, Role.aria);
-    await tester.pumpWidget(_app(DataScope(hub: hub, child: const AriaHome())));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Calendrier'));
-    await tester.pumpAndSettle();
-    await shoot('6-calendrier');
-  });
-
-  testWidgets('historique', (tester) async {
-    final hub = await prepare(tester, Role.aria);
-    await tester.pumpWidget(_app(DataScope(hub: hub, child: const AriaHome())));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Historique'));
-    await tester.pumpAndSettle();
-    await shoot('7-historique');
-  });
-
-  testWidgets('crédits accordés', (tester) async {
-    final hub = await prepare(tester, Role.giver);
-    await tester.pumpWidget(_app(DataScope(hub: hub, child: const GiverHome())));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Crédits'));
-    await tester.pumpAndSettle();
-    await shoot('8-donneur-credits');
-  });
-
-  testWidgets('choix de l\'action', (tester) async {
-    final hub = await prepare(tester, Role.aria);
-    await tester.pumpWidget(_app(DataScope(hub: hub, child: const AriaHome())));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_rounded));
-    await tester.pumpAndSettle();
-    await shoot('3b-aria-plus');
+  testWidgets('confirmation', (tester) async {
+    await prepare(tester, Role.aria);
+    await tester.pumpWidget(
+      _app(
+        const ConfirmationScreen(
+          title: 'C\'est réservé !',
+          subtitle: 'du lun. 21 déc. au mar. 22 déc.',
+          lines: [
+            ConfirmationLine(
+              Icons.hourglass_bottom_rounded,
+              '4 demi-journées (2 j) utilisée(s)',
+            ),
+            ConfirmationLine(
+              Icons.savings_rounded,
+              'Il te reste 2 demi-journées (1 j)',
+            ),
+            ConfirmationLine(
+              Icons.notifications_active_rounded,
+              'Notification envoyée à Thomas',
+            ),
+          ],
+          tasks: ['🛒 Courses', '🍲 Repas'],
+        ),
+      ),
+    );
+    // Au milieu de la gerbe de confettis.
+    await tester.pump(const Duration(milliseconds: 800));
+    await shoot('3b-aria-confirmation');
   });
 
   testWidgets('connexion', (tester) async {
     await prepare(tester, Role.aria);
-    await tester.pumpWidget(_app(const LoginScreen()));
+    await tester.pumpWidget(_app(const LoginScreen(), role: Role.giver));
     await tester.pumpAndSettle();
     await shoot('0-connexion');
-  });
-
-  testWidgets('tableau de bord du donneur', (tester) async {
-    final hub = await prepare(tester, Role.giver);
-    await tester.pumpWidget(
-      _app(DataScope(hub: hub, child: const GiverHome())),
-    );
-    await tester.pumpAndSettle();
-    await shoot('4-donneur-tableau-de-bord');
-  });
-
-  testWidgets('ajout de crédits', (tester) async {
-    final hub = await prepare(tester, Role.giver);
-    await tester.pumpWidget(
-      _app(DataScope(hub: hub, child: const GiverHome())),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_rounded));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add).last);
-    await tester.enterText(find.byType(TextField), 'Pont de l\'Ascension');
-    await tester.pumpAndSettle();
-    await shoot('5-donneur-ajout-credits');
   });
 }

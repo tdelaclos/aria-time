@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../palette.dart';
 import 'decor.dart';
+import 'motion.dart';
 import 'sign_out_button.dart';
 
 /// Un onglet de l'accueil : son entrée de menu et son contenu.
@@ -10,7 +11,7 @@ class HomeTab {
 
   final NavItem item;
 
-  /// Titre affiché dans l'en-tête vert. `null` : l'onglet affiche la carte des crédits à la place.
+  /// Titre affiché dans l'en-tête. `null` : l'onglet affiche la carte des crédits à la place.
   final String? title;
   final List<Widget> Function(BuildContext context) build;
 }
@@ -20,17 +21,25 @@ class HomeShell extends StatefulWidget {
   const HomeShell({
     super.key,
     required this.name,
+    required this.greeting,
     required this.subtitle,
     required this.hero,
     required this.tabs,
     required this.onAction,
+    this.celebrate = false,
   });
 
   final String name;
+
+  /// « Bonjour », « Bonsoir »…
+  final String greeting;
   final String subtitle;
   final Widget hero;
   final List<HomeTab> tabs;
   final VoidCallback onAction;
+
+  /// Jour de pause : l'en-tête passe en dégradé ensoleillé.
+  final bool celebrate;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -41,30 +50,66 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final tab = widget.tabs[_tab];
+    final children = tab.build(context);
     return Scaffold(
       extendBody: true,
       body: Stack(
         children: [
-          HeroBackground(height: tab.title == null ? 330 : 250),
+          HeroBackground(
+            height: tab.title == null ? 330 : 250,
+            gradient: widget.celebrate ? p.celebrationGradient : null,
+          ),
           SafeArea(
             bottom: false,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
               children: [
-                _Header(name: widget.name, subtitle: widget.subtitle),
+                _Header(
+                  name: widget.name,
+                  greeting: widget.greeting,
+                  subtitle: widget.subtitle,
+                ),
                 const SizedBox(height: 28),
-                if (tab.title == null)
-                  widget.hero
-                else
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 28),
-                    child: Text(
-                      tab.title!,
-                      style: display(36, color: Colors.white),
+                // Changement d'onglet : fondu et léger glissement.
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 320),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween(
+                        begin: const Offset(0, 0.03),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
                     ),
                   ),
-                ...tab.build(context),
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: Alignment.topCenter,
+                    children: [...previous, ?current],
+                  ),
+                  child: Column(
+                    key: ValueKey(_tab),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (tab.title == null)
+                        widget.hero
+                      else
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 8, 4, 28),
+                          child: Text(
+                            tab.title!,
+                            style: display(36, color: Colors.white),
+                          ),
+                        ),
+                      for (var i = 0; i < children.length; i++)
+                        FadeSlideIn(index: i, child: children[i]),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -81,9 +126,14 @@ class _HomeShellState extends State<HomeShell> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.name, required this.subtitle});
+  const _Header({
+    required this.name,
+    required this.greeting,
+    required this.subtitle,
+  });
 
   final String name;
+  final String greeting;
   final String subtitle;
 
   @override
@@ -109,14 +159,14 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Bonjour $name'.trim(),
+                '$greeting $name'.trim(),
                 style: display(24, color: Colors.white),
               ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.8),
+                  color: Colors.white.withValues(alpha: 0.85),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -144,10 +194,11 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.7),
+        color: p.card.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
@@ -157,10 +208,7 @@ class EmptyState extends StatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Palette.muted,
-              fontWeight: FontWeight.w700,
-            ),
+            style: TextStyle(color: p.muted, fontWeight: FontWeight.w700),
           ),
         ],
       ),

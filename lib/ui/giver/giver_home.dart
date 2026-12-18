@@ -6,7 +6,9 @@ import '../palette.dart';
 import '../shared/agenda.dart';
 import '../shared/decor.dart';
 import '../shared/format.dart';
+import '../../domain/moments.dart';
 import '../shared/home_shell.dart';
+import '../shared/pause_chips.dart';
 import '../shared/month_calendar.dart';
 
 /// Tableau de bord du donneur : solde d'Aria au centre, agenda, historique, crédits accordés,
@@ -17,16 +19,37 @@ class GiverHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hub = DataScope.of(context);
-    final agenda = splitAgenda(hub, DateTime.now());
+    final now = DateTime.now();
+    final agenda = splitAgenda(hub, now);
     final grants = hub.grants.where((g) => !g.archived).toList();
+    final pauses = pausesOf(hub, now);
 
     return HomeShell(
       name: hub.me.name,
-      subtitle: 'Le temps que tu offres à Aria.',
+      greeting: greetingFor(momentOf(now)),
+      subtitle: pauses.today != null
+          ? 'Aujourd\'hui, c\'est le temps d\'Aria.'
+          : 'Le temps que tu offres à Aria.',
+      celebrate: pauses.today != null,
       hero: CreditBlob(
         label: 'Solde d\'Aria',
         balance: hub.balance,
-        footer: 'Accordées : ${hub.granted} · Utilisées : ${hub.consumed}',
+        footer: Column(
+          children: [
+            BlobChip(
+              child: Text(
+                'Accordées : ${hub.granted} · Utilisées : ${hub.consumed}',
+              ),
+            ),
+            if (pauses.today != null) ...[
+              const SizedBox(height: 10),
+              PauseTodayChip(booking: pauses.today!),
+            ] else if (pauses.next != null) ...[
+              const SizedBox(height: 10),
+              CountdownChip(booking: pauses.next!, prefix: 'Pause d\'Aria'),
+            ],
+          ],
+        ),
       ),
       onAction: () => _addCredits(context, hub),
       tabs: [
@@ -121,7 +144,7 @@ class _GrantTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(24),
       ),
       child: ListTile(
@@ -134,7 +157,7 @@ class _GrantTile extends StatelessWidget {
           '+${g.halfDays}${g.note == null ? '' : ' · ${g.note}'}',
           style: TextStyle(
             fontWeight: FontWeight.w800,
-            color: Palette.ink,
+            color: context.palette.ink,
             decoration: g.revoked ? TextDecoration.lineThrough : null,
           ),
         ),

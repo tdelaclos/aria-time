@@ -116,7 +116,7 @@ class AgendaTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(26),
         child: InkWell(
           borderRadius: BorderRadius.circular(26),
@@ -150,9 +150,9 @@ class AgendaTile extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
-                        color: Palette.muted,
+                        color: context.palette.muted,
                       ),
                     ],
                   ),
@@ -175,9 +175,9 @@ class AgendaTile extends StatelessWidget {
                     const SizedBox(height: 10),
                     Text(
                       '« ${e.note} »',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontStyle: FontStyle.italic,
-                        color: Palette.muted,
+                        color: context.palette.muted,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -220,7 +220,7 @@ class _TaskRow extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -235,14 +235,14 @@ class _TaskRow extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 decoration: done ? TextDecoration.lineThrough : null,
-                color: done ? Palette.muted : Palette.ink,
+                color: done ? context.palette.muted : context.palette.ink,
               ),
             ),
           ),
           if (onRemove != null)
             IconButton(
               tooltip: 'Retirer cette tâche',
-              icon: const Icon(Icons.close_rounded, color: Palette.muted),
+              icon: Icon(Icons.close_rounded, color: context.palette.muted),
               onPressed: onRemove,
             )
           else
@@ -269,9 +269,11 @@ class TaskPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = done
-        ? Palette.mint
-        : (warm ? Palette.sandPale : Palette.mintPale);
-    final fg = warm && !done ? const Color(0xFF7A4A22) : Palette.forest;
+        ? context.palette.mint
+        : (warm ? context.palette.sandPale : context.palette.mintPale);
+    final fg = warm && !done
+        ? context.palette.warmText
+        : context.palette.forest;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(

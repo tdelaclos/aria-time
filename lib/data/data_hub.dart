@@ -17,6 +17,7 @@ class DataHub extends ChangeNotifier {
       _listen(repo.watchBookings(), (v) => bookings = v),
       _listen(repo.watchTaskRequests(), (v) => requests = v),
       _listen(repo.watchTasks(), (v) => tasks = v),
+      _listen(repo.watchUsers(), (v) => users = v),
     ];
   }
 
@@ -27,6 +28,16 @@ class DataHub extends ChangeNotifier {
   List<Booking> bookings = const [];
   List<TaskRequest> requests = const [];
   List<TaskItem> tasks = const [];
+  List<AppUser> users = const [];
+
+  /// Prénom de l'autre personne (« Thomas » vu par Aria, « Aria » vu par Thomas).
+  String get partnerName =>
+      users
+          .where((u) => u.uid != me.uid)
+          .map((u) => u.name)
+          .where((n) => n.isNotEmpty)
+          .firstOrNull ??
+      (me.role == Role.aria ? 'Ton binôme' : 'Aria');
 
   /// Dernière erreur de lecture, par exemple une règle de sécurité mal configurée.
   String? error;
@@ -34,7 +45,7 @@ class DataHub extends ChangeNotifier {
   late final List<StreamSubscription<void>> _subs;
   int _loaded = 0;
 
-  bool get ready => _loaded >= 4;
+  bool get ready => _loaded >= 5;
 
   StreamSubscription<void> _listen<T>(Stream<T> s, void Function(T) assign) {
     var first = true;

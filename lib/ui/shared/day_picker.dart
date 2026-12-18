@@ -65,9 +65,9 @@ class SlotField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
-            color: Palette.muted,
+            color: context.palette.muted,
           ),
         ),
         const SizedBox(height: 6),

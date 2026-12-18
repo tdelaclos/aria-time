@@ -1,24 +1,33 @@
 /// Éléments graphiques réutilisés par tous les écrans.
 library;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../palette.dart';
 import 'format.dart';
+import 'motion.dart';
 
-/// Fond dégradé vert, au bord inférieur en vague douce, avec deux halos décoratifs.
+/// Fond dégradé de l'en-tête, au bord inférieur en vague douce, avec deux halos décoratifs.
+/// Sa hauteur et son dégradé changent en douceur.
 class HeroBackground extends StatelessWidget {
-  const HeroBackground({super.key, required this.height});
+  const HeroBackground({super.key, required this.height, this.gradient});
 
   final double height;
 
+  /// Par défaut, le dégradé d'en-tête de la palette.
+  final Gradient? gradient;
+
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return ClipPath(
       clipper: _SoftWaveClipper(),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
         height: height,
-        decoration: const BoxDecoration(gradient: Palette.heroGradient),
+        decoration: BoxDecoration(gradient: gradient ?? p.heroGradient),
         child: Stack(
           children: [
             Positioned(right: -70, top: -50, child: _halo(220, 0.10)),
@@ -60,7 +69,7 @@ class _SoftWaveClipper extends CustomClipper<Path> {
 }
 
 /// L'élément central : le solde de crédits dans une grande carte très arrondie,
-/// avec un badge chaud qui donne l'équivalent en jours.
+/// avec un badge qui donne l'équivalent en jours. Le chiffre défile jusqu'à sa valeur.
 class CreditBlob extends StatelessWidget {
   const CreditBlob({
     super.key,
@@ -71,62 +80,43 @@ class CreditBlob extends StatelessWidget {
 
   final String label;
   final int balance;
-  final String? footer;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
+          padding: const EdgeInsets.fromLTRB(24, 32, 24, 26),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: p.card,
             borderRadius: BorderRadius.circular(48),
-            boxShadow: Palette.softShadow(0.18),
+            boxShadow: p.softShadow(0.18),
           ),
           child: Column(
             children: [
               Text(
                 label.toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.4,
                   fontSize: 13,
-                  color: Palette.muted,
+                  color: p.muted,
                 ),
               ),
               const SizedBox(height: 6),
-              Text('$balance', style: display(104, weight: FontWeight.w700)),
+              AnimatedCount(
+                value: balance,
+                style: display(104, color: p.forest, weight: FontWeight.w700),
+              ),
               Text(
                 balance > 1 ? 'demi-journées' : 'demi-journée',
-                style: display(
-                  22,
-                  color: Palette.pine,
-                  weight: FontWeight.w500,
-                ),
+                style: display(22, color: p.pine, weight: FontWeight.w500),
               ),
-              if (footer != null) ...[
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Palette.mintPale,
-                    borderRadius: BorderRadius.circular(40),
-                  ),
-                  child: Text(
-                    footer!,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: Palette.forest,
-                    ),
-                  ),
-                ),
-              ],
+              if (footer != null) ...[const SizedBox(height: 18), footer!],
             ],
           ),
         ),
@@ -140,11 +130,11 @@ class CreditBlob extends StatelessWidget {
                 width: 78,
                 height: 78,
                 decoration: BoxDecoration(
-                  gradient: Palette.warmGradient,
+                  gradient: p.warmGradient,
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: Palette.terracotta.withValues(alpha: 0.4),
+                      color: p.actionShadow.withValues(alpha: 0.4),
                       blurRadius: 16,
                       offset: const Offset(0, 8),
                     ),
@@ -169,6 +159,33 @@ class CreditBlob extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Pastille arrondie sous le solde (stats, compte à rebours…).
+class BlobChip extends StatelessWidget {
+  const BlobChip({super.key, required this.child, this.warm = false});
+
+  final Widget child;
+  final bool warm;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: warm ? p.sandPale : p.mintPale,
+        borderRadius: BorderRadius.circular(40),
+      ),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: warm ? p.warmText : p.forest,
+        ),
+        child: child,
+      ),
     );
   }
 }
@@ -199,6 +216,7 @@ class PillNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Row(
@@ -208,9 +226,9 @@ class PillNavBar extends StatelessWidget {
               height: 68,
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: p.card,
                 borderRadius: BorderRadius.circular(34),
-                boxShadow: Palette.softShadow(),
+                boxShadow: p.softShadow(),
               ),
               child: Row(
                 children: [
@@ -219,7 +237,10 @@ class PillNavBar extends StatelessWidget {
                       child: _NavButton(
                         item: items[i],
                         selected: i == selected,
-                        onTap: () => onSelect(i),
+                        onTap: () {
+                          if (i != selected) HapticFeedback.selectionClick();
+                          onSelect(i);
+                        },
                       ),
                     ),
                 ],
@@ -227,17 +248,17 @@ class PillNavBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          GestureDetector(
+          Pressable(
             onTap: onAction,
             child: Container(
               width: 68,
               height: 68,
               decoration: BoxDecoration(
-                gradient: Palette.warmGradient,
+                gradient: p.warmGradient,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: Palette.terracotta.withValues(alpha: 0.45),
+                    color: p.actionShadow.withValues(alpha: 0.45),
                     blurRadius: 18,
                     offset: const Offset(0, 8),
                   ),
@@ -265,23 +286,33 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? Palette.forest : Palette.muted;
+    final p = context.palette;
+    final color = selected ? p.forest : p.muted;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          color: selected ? Palette.mintPale : Colors.transparent,
+          color: selected ? p.mintPale : p.card.withValues(alpha: 0),
           borderRadius: BorderRadius.circular(28),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(item.icon, color: color, size: 24),
+            AnimatedScale(
+              scale: selected ? 1.12 : 1,
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOutBack,
+              child: Icon(item.icon, color: color, size: 24),
+            ),
             const SizedBox(height: 2),
             Text(
               item.label,
+              maxLines: 1,
+              overflow: TextOverflow.fade,
+              softWrap: false,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
@@ -295,7 +326,7 @@ class _NavButton extends StatelessWidget {
   }
 }
 
-/// Bouton principal en dégradé chaud, en pleine largeur.
+/// Bouton principal en dégradé (couleur d'action de l'univers), en pleine largeur.
 class WarmButton extends StatelessWidget {
   const WarmButton({
     super.key,
@@ -312,48 +343,44 @@ class WarmButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final enabled = onPressed != null && !busy;
-    return Opacity(
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 200),
       opacity: enabled ? 1 : 0.45,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: Palette.warmGradient,
-          borderRadius: BorderRadius.circular(40),
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: Palette.terracotta.withValues(alpha: 0.35),
-                    blurRadius: 16,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
-              : null,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
+      child: Pressable(
+        onTap: enabled ? onPressed : null,
+        child: Container(
+          height: 58,
+          decoration: BoxDecoration(
+            gradient: p.warmGradient,
             borderRadius: BorderRadius.circular(40),
-            onTap: enabled ? onPressed : null,
-            child: SizedBox(
-              height: 58,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (busy)
-                    const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white,
-                      ),
-                    )
-                  else
-                    Icon(icon, color: Colors.white),
-                  const SizedBox(width: 10),
-                  Text(label, style: display(19, color: Colors.white)),
-                ],
-              ),
-            ),
+            boxShadow: enabled
+                ? [
+                    BoxShadow(
+                      color: p.actionShadow.withValues(alpha: 0.35),
+                      blurRadius: 16,
+                      offset: const Offset(0, 8),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (busy)
+                const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: Colors.white,
+                  ),
+                )
+              else
+                Icon(icon, color: Colors.white),
+              const SizedBox(width: 10),
+              Text(label, style: display(19, color: Colors.white)),
+            ],
           ),
         ),
       ),
@@ -376,23 +403,24 @@ class IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: warm ? Palette.sandPale : Palette.mintPale,
+        color: warm ? p.sandPale : p.mintPale,
         borderRadius: BorderRadius.circular(size * 0.36),
       ),
       child: Icon(
         icon,
-        color: warm ? Palette.terracotta : Palette.forest,
+        color: warm ? p.terracotta : p.forest,
         size: size * 0.52,
       ),
     );
   }
 }
 
-/// Carte blanche d'un formulaire, avec un titre.
+/// Carte d'un formulaire, avec un titre.
 class FormSection extends StatelessWidget {
   const FormSection({super.key, required this.title, required this.child});
 
@@ -401,18 +429,19 @@ class FormSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: p.card,
         borderRadius: BorderRadius.circular(28),
-        boxShadow: Palette.softShadow(0.06),
+        boxShadow: p.softShadow(0.06),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: display(18)),
+          Text(title, style: display(18, color: p.forest)),
           const SizedBox(height: 12),
           child,
         ],
@@ -421,7 +450,7 @@ class FormSection extends StatelessWidget {
   }
 }
 
-/// Titre de section sur fond crème.
+/// Titre de section sur le fond de l'écran.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.trailing});
 
@@ -430,18 +459,18 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
       child: Row(
         children: [
-          Expanded(child: Text(text, style: display(22))),
+          Expanded(
+            child: Text(text, style: display(22, color: p.forest)),
+          ),
           if (trailing != null)
             Text(
               trailing!,
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                color: Palette.muted,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w800, color: p.muted),
             ),
         ],
       ),

@@ -39,7 +39,8 @@ Future<void> _render(
   if (background) {
     canvas.drawRect(
       rect,
-      Paint()..shader = Palette.warmGradient.createShader(rect),
+      Paint()
+        ..shader = paletteFor(Brightness.light).warmGradient.createShader(rect),
     );
   }
   if (glyphRatio > 0) {

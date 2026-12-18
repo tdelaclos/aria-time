@@ -6,6 +6,7 @@ import '../../domain/booking_rules.dart';
 import '../../domain/french_calendar.dart';
 import '../../domain/half_day.dart';
 import '../palette.dart';
+import '../shared/confirmation_screen.dart';
 import '../shared/day_picker.dart';
 import '../shared/decor.dart';
 import '../shared/format.dart';
@@ -143,11 +144,34 @@ class _BookingFormState extends State<BookingForm> {
   Future<void> _submit(DataHub hub, Period period) async {
     setState(() => _saving = true);
     try {
+      final remaining = hub.balance - period.cost;
       await hub.repo.createBooking(period, _tasks, note: _note.text);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('C\'est réservé !')));
-      Navigator.pop(context);
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => ConfirmationScreen(
+            title: 'C\'est réservé !',
+            subtitle: formatPeriod(period),
+            lines: [
+              ConfirmationLine(
+                Icons.hourglass_bottom_rounded,
+                '${formatCredits(period.cost)} utilisée(s)',
+              ),
+              ConfirmationLine(
+                Icons.savings_rounded,
+                remaining > 0
+                    ? 'Il te reste ${formatCredits(remaining)}'
+                    : 'Tu as utilisé tout ton temps disponible',
+              ),
+              ConfirmationLine(
+                Icons.notifications_active_rounded,
+                'Notification envoyée à ${hub.partnerName}',
+              ),
+            ],
+            tasks: [for (final t in _tasks) t.display],
+          ),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -177,8 +201,8 @@ class _CostSummary extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: ok ? Palette.heroGradient : null,
-        color: ok ? null : Palette.sandPale,
+        gradient: ok ? context.palette.heroGradient : null,
+        color: ok ? null : context.palette.sandPale,
         borderRadius: BorderRadius.circular(28),
       ),
       child: Row(
@@ -187,7 +211,9 @@ class _CostSummary extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: ok ? Colors.white.withValues(alpha: 0.16) : Colors.white,
+              color: ok
+                  ? Colors.white.withValues(alpha: 0.16)
+                  : context.palette.card,
               borderRadius: BorderRadius.circular(22),
             ),
             alignment: Alignment.center,
@@ -198,7 +224,7 @@ class _CostSummary extends StatelessWidget {
                   '${period.cost}',
                   style: display(
                     28,
-                    color: ok ? Colors.white : Palette.terracotta,
+                    color: ok ? Colors.white : context.palette.terracotta,
                   ),
                 ),
                 Text(
@@ -206,7 +232,7 @@ class _CostSummary extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
-                    color: ok ? Colors.white70 : Palette.terracotta,
+                    color: ok ? Colors.white70 : context.palette.terracotta,
                   ),
                 ),
               ],
@@ -219,7 +245,10 @@ class _CostSummary extends StatelessWidget {
               children: [
                 Text(
                   formatPeriod(period),
-                  style: display(18, color: ok ? Colors.white : Palette.ink),
+                  style: display(
+                    18,
+                    color: ok ? Colors.white : context.palette.ink,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -230,7 +259,7 @@ class _CostSummary extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     color: ok
                         ? Colors.white.withValues(alpha: 0.85)
-                        : const Color(0xFF8A4B1F),
+                        : context.palette.warmText,
                   ),
                 ),
               ],

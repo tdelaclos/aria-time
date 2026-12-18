@@ -45,6 +45,14 @@ class Repository {
       .snapshots()
       .map((d) => d.exists ? AppUser.fromDoc(d) : null);
 
+  /// Les deux comptes (pour afficher le prénom de l'autre personne).
+  Stream<List<AppUser>> watchUsers() => _users.snapshots().map(
+    (s) => s.docs
+        .where((d) => d.data()['role'] != null)
+        .map(AppUser.fromDoc)
+        .toList(),
+  );
+
   Stream<List<Grant>> watchGrants() => _grants
       .orderBy('createdAt', descending: true)
       .snapshots()

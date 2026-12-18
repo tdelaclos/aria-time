@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/data_hub.dart';
@@ -26,11 +27,14 @@ class TaskPicker extends StatelessWidget {
           FilterChip(
             label: Text(task.display),
             selected: selectedIds.contains(task.id),
-            onSelected: (on) => onChanged(
-              on
-                  ? [...selected, task]
-                  : selected.where((t) => t.id != task.id).toList(),
-            ),
+            onSelected: (on) {
+              HapticFeedback.selectionClick();
+              onChanged(
+                on
+                    ? [...selected, task]
+                    : selected.where((t) => t.id != task.id).toList(),
+              );
+            },
           ),
         ActionChip(
           avatar: const Icon(Icons.add, size: 18),

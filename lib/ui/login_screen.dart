@@ -53,9 +53,9 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Palette.forest,
+      backgroundColor: context.palette.forest,
       body: Container(
-        decoration: const BoxDecoration(gradient: Palette.heroGradient),
+        decoration: BoxDecoration(gradient: context.palette.heroGradient),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -69,7 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         width: 96,
                         height: 96,
                         decoration: BoxDecoration(
-                          gradient: Palette.warmGradient,
+                          gradient: context.palette.warmGradient,
                           borderRadius: BorderRadius.circular(34),
                         ),
                         child: const Icon(
@@ -98,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: Palette.cream,
+                        color: context.palette.cream,
                         borderRadius: BorderRadius.circular(32),
                       ),
                       child: Column(

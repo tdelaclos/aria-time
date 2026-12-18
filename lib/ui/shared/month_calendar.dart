@@ -1,6 +1,7 @@
 /// Vue d'ensemble mensuelle : demi-journées réservées, demandes de tâches, jours non ouvrés.
 library;
 
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,8 +41,16 @@ class _MonthCalendarState extends State<MonthCalendar> {
     _month = DateTime(now.year, now.month);
   }
 
-  void _shiftMonth(int delta) =>
-      setState(() => _month = DateTime(_month.year, _month.month + delta));
+  /// Sens du dernier changement de mois (1 : suivant, -1 : précédent), pour l'animation.
+  int _direction = 1;
+
+  void _shiftMonth(int delta) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _direction = delta;
+      _month = DateTime(_month.year, _month.month + delta);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,9 +81,9 @@ class _MonthCalendarState extends State<MonthCalendar> {
         Container(
           padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.card,
             borderRadius: BorderRadius.circular(32),
-            boxShadow: Palette.softShadow(0.14),
+            boxShadow: context.palette.softShadow(0.14),
           ),
           child: Column(
             children: [
@@ -88,7 +97,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
                     child: Text(
                       title[0].toUpperCase() + title.substring(1),
                       textAlign: TextAlign.center,
-                      style: display(22),
+                      style: display(22, color: context.palette.forest),
                     ),
                   ),
                   _RoundArrow(
@@ -105,9 +114,9 @@ class _MonthCalendarState extends State<MonthCalendar> {
                       child: Text(
                         w,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: Palette.muted,
+                          color: context.palette.muted,
                           fontSize: 13,
                         ),
                       ),
@@ -115,33 +124,65 @@ class _MonthCalendarState extends State<MonthCalendar> {
                 ],
               ),
               const SizedBox(height: 6),
-              for (var row = 0; row < rows; row++)
-                Row(
-                  children: [
-                    for (var col = 0; col < 7; col++)
-                      Expanded(
-                        child: Builder(
-                          builder: (context) {
-                            final n = row * 7 + col - offset + 1;
-                            if (n < 1 || n > daysInMonth) {
-                              return const AspectRatio(aspectRatio: 0.82);
-                            }
-                            final day = DateTime(_month.year, _month.month, n);
-                            return _DayCell(
-                              day: day,
-                              am: booked.contains(Slot(day, Half.am)),
-                              pm: booked.contains(Slot(day, Half.pm)),
-                              request: requestDays.contains(dateKey(day)),
-                              off: !isWorkingDay(day),
-                              isToday: day == today,
-                              isSelected: day == _selected,
-                              onTap: () => setState(() => _selected = day),
-                            );
-                          },
+              // Changement de mois : la grille glisse dans le sens de la navigation.
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position:
+                        Tween(
+                          begin: Offset(0.15 * _direction, 0),
+                          end: Offset.zero,
+                        ).animate(
+                          CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOutCubic,
+                          ),
                         ),
+                    child: child,
+                  ),
+                ),
+                child: Column(
+                  key: ValueKey(_month),
+                  children: [
+                    for (var row = 0; row < rows; row++)
+                      Row(
+                        children: [
+                          for (var col = 0; col < 7; col++)
+                            Expanded(
+                              child: Builder(
+                                builder: (context) {
+                                  final n = row * 7 + col - offset + 1;
+                                  if (n < 1 || n > daysInMonth) {
+                                    return const AspectRatio(aspectRatio: 0.82);
+                                  }
+                                  final day = DateTime(
+                                    _month.year,
+                                    _month.month,
+                                    n,
+                                  );
+                                  return _DayCell(
+                                    day: day,
+                                    am: booked.contains(Slot(day, Half.am)),
+                                    pm: booked.contains(Slot(day, Half.pm)),
+                                    request: requestDays.contains(dateKey(day)),
+                                    off: !isWorkingDay(day),
+                                    isToday: day == today,
+                                    isSelected: day == _selected,
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      setState(() => _selected = day);
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                        ],
                       ),
                   ],
                 ),
+              ),
               const SizedBox(height: 12),
               const _Legend(),
             ],
@@ -185,14 +226,14 @@ class _RoundArrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Palette.mintPale,
+      color: context.palette.mintPale,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(8),
-          child: Icon(icon, color: Palette.forest),
+          child: Icon(icon, color: context.palette.forest),
         ),
       ),
     );
@@ -226,16 +267,18 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final full = am && pm;
     final Color bg = isSelected
-        ? Palette.forest
+        ? context.palette.forest
         : full
-        ? Palette.mintPale
+        ? context.palette.mintPale
         : Colors.transparent;
     final Color numberColor = isSelected
-        ? Colors.white
+        ? (context.palette.isDark ? context.palette.cream : Colors.white)
         : off
-        ? Palette.muted.withValues(alpha: 0.5)
-        : Palette.ink;
-    final Color barOn = isSelected ? Palette.mint : Palette.pine;
+        ? context.palette.muted.withValues(alpha: 0.5)
+        : context.palette.ink;
+    final Color barOn = isSelected
+        ? context.palette.mint
+        : context.palette.pine;
 
     Widget bar(bool on) => Container(
       width: 11,
@@ -257,7 +300,7 @@ class _DayCell extends StatelessWidget {
             color: bg,
             borderRadius: BorderRadius.circular(16),
             border: isToday && !isSelected
-                ? Border.all(color: Palette.terracotta, width: 2)
+                ? Border.all(color: context.palette.terracotta, width: 2)
                 : null,
           ),
           child: Column(
@@ -277,7 +320,9 @@ class _DayCell extends StatelessWidget {
                 width: 6,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: request ? Palette.terracotta : Colors.transparent,
+                  color: request
+                      ? context.palette.terracotta
+                      : Colors.transparent,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -301,10 +346,10 @@ class _Legend extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: Palette.muted,
+            color: context.palette.muted,
           ),
         ),
       ],
@@ -319,7 +364,7 @@ class _Legend extends StatelessWidget {
             width: 14,
             height: 5,
             decoration: BoxDecoration(
-              color: Palette.pine,
+              color: context.palette.pine,
               borderRadius: BorderRadius.circular(3),
             ),
           ),
@@ -329,8 +374,8 @@ class _Legend extends StatelessWidget {
           Container(
             width: 7,
             height: 7,
-            decoration: const BoxDecoration(
-              color: Palette.terracotta,
+            decoration: BoxDecoration(
+              color: context.palette.terracotta,
               shape: BoxShape.circle,
             ),
           ),
@@ -339,7 +384,10 @@ class _Legend extends StatelessWidget {
         item(
           Text(
             '12',
-            style: display(13, color: Palette.muted.withValues(alpha: 0.5)),
+            style: display(
+              13,
+              color: context.palette.muted.withValues(alpha: 0.5),
+            ),
           ),
           'Week-end, férié',
         ),

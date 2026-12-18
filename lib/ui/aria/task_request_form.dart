@@ -4,6 +4,7 @@ import '../../data/data_hub.dart';
 import '../../data/models.dart';
 import '../../domain/booking_rules.dart';
 import '../palette.dart';
+import '../shared/confirmation_screen.dart';
 import '../shared/day_picker.dart';
 import '../shared/decor.dart';
 import '../shared/format.dart';
@@ -56,19 +57,22 @@ class _TaskRequestFormState extends State<TaskRequestForm> {
             margin: const EdgeInsets.only(bottom: 14),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Palette.sandPale,
+              color: context.palette.sandPale,
               borderRadius: BorderRadius.circular(24),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                IconTile(icon: Icons.volunteer_activism_rounded, warm: true),
-                SizedBox(width: 14),
+                const IconTile(
+                  icon: Icons.volunteer_activism_rounded,
+                  warm: true,
+                ),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     'Pour un jour non réservé.\nÇa ne coûte aucun crédit.',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF7A4A22),
+                      color: context.palette.warmText,
                     ),
                   ),
                 ),
@@ -139,9 +143,25 @@ class _TaskRequestFormState extends State<TaskRequestForm> {
     try {
       await hub.repo.createTaskRequest(day, _tasks, note: _note.text);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Demande envoyée !')));
-      Navigator.pop(context);
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => ConfirmationScreen(
+            title: 'Demande envoyée !',
+            subtitle: formatDayLong(day),
+            lines: [
+              const ConfirmationLine(
+                Icons.volunteer_activism_rounded,
+                'Sans crédit',
+              ),
+              ConfirmationLine(
+                Icons.notifications_active_rounded,
+                'Notification envoyée à ${hub.partnerName}',
+              ),
+            ],
+            tasks: [for (final t in _tasks) t.display],
+          ),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
