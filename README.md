@@ -30,7 +30,7 @@ test/          tests unitaires des règles métier
 functions/     Cloud Functions (TypeScript) qui envoient les notifications
 rules-test/    tests des règles Firestore dans l'émulateur
 test_screenshots/  captures d'écran avec des données d'exemple
-tool/          génération des icônes (sablier)
+tool/          dessin du logo et des icônes
 ```
 
 ## Commandes utiles
@@ -42,6 +42,7 @@ flutter build apk --release          # produire l'APK à installer
 cd functions && npm test             # tests des textes de notification
 cd rules-test && npm install && npm test   # tests des règles (Java 21+)
 flutter test test_screenshots --update-goldens   # captures d'écran
-flutter test tool/render_icons_test.dart && dart run flutter_launcher_icons   # icônes
+python3 tool/draw_logo.py && dart run flutter_launcher_icons   # logo et icône
+flutter test tool/render_icons_test.dart   # icône des notifications
 firebase deploy --only firestore,functions
 ```

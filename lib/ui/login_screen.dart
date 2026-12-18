@@ -64,22 +64,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Le logo : un cadeau ouvert d'où sort un sablier.
                     Center(
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          gradient: context.palette.warmGradient,
-                          borderRadius: BorderRadius.circular(34),
-                        ),
-                        child: const Icon(
-                          Icons.hourglass_top_rounded,
-                          size: 52,
-                          color: Colors.white,
-                        ),
+                      child: Image.asset(
+                        'assets/icon/logo.png',
+                        width: 180,
+                        height: 180,
+                        filterQuality: FilterQuality.medium,
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 4),
                     Text(
                       'Pour toi',
                       textAlign: TextAlign.center,

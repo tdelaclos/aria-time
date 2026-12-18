@@ -10,7 +10,6 @@ import 'aria/aria_home.dart';
 import 'giver/giver_home.dart';
 import 'login_screen.dart';
 import 'shared/sign_out_button.dart';
-import 'theme.dart';
 
 /// Aiguillage : connexion, puis l'accueil qui correspond au rôle du compte.
 class HomeGate extends StatelessWidget {
@@ -48,19 +47,11 @@ class _RoleGateState extends State<_RoleGate> {
   @override
   void dispose() {
     _hub?.dispose();
-    // Déconnexion : retour à l'univers par défaut.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => currentRole.value = null,
-    );
     super.dispose();
   }
 
   void _start(AppUser me) {
     if (_hub != null) return;
-    // Après l'affichage : changer de thème pendant une construction est interdit.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => currentRole.value = me.role,
-    );
     _hub = DataHub(_repo, me);
     // Sans attendre : le catalogue par défaut et l'abonnement aux notifications.
     _repo.seedTasksIfEmpty().catchError((Object e) => debugPrint('seed: $e'));

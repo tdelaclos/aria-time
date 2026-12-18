@@ -16,7 +16,7 @@ abstract final class Brand {
   static const muted = Color(0xFF5F6F69);
 }
 
-/// Univers de couleurs d'un écran : clair ou sombre, et vert (donneur) ou chaud (Aria).
+/// Couleurs d'un écran, en clair ou en sombre.
 ///
 /// Les noms gardent ceux de la palette d'origine pour rester lisibles ; en mode sombre,
 /// chaque couleur prend l'équivalent adapté (par exemple `forest` devient un vert clair,
@@ -74,10 +74,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color ink;
   final Color muted;
 
-  /// En-tête des accueils : vert pour le donneur, chaud pour Aria.
+  /// En-tête des accueils : dégradé vert.
   final LinearGradient heroGradient;
 
-  /// Actions principales et badge : la couleur complémentaire de l'en-tête.
+  /// Actions principales et badge : dégradé sable → terracotta.
   final LinearGradient warmGradient;
 
   /// En-tête d'un jour de pause et écran de confirmation : doré, ensoleillé.
@@ -113,24 +113,16 @@ LinearGradient _diag(List<Color> colors) => LinearGradient(
 
 final _green = _diag(const [Brand.forest, Brand.pine]);
 final _greenDark = _diag(const [Color(0xFF0F2E2A), Color(0xFF1E4C3F)]);
-final _warmHero = _diag(const [Color(0xFFD99556), Brand.rust]);
-final _warmHeroDark = _diag(const [Color(0xFF5A3620), Color(0xFF8A5230)]);
 final _warmAction = _diag(const [Brand.sand, Brand.terracotta]);
 final _warmActionDark = _diag(const [Color(0xFFD9A46B), Color(0xFFB8733F)]);
-final _greenAction = _diag(const [Brand.pine, Brand.forest]);
-final _greenActionDark = _diag(const [Color(0xFF4E9A78), Color(0xFF2F6E58)]);
 final _sunny = _diag(const [Brand.gold, Color(0xFFE08A4A)]);
 final _sunnyDark = _diag(const [Color(0xFF7A5420), Color(0xFF9A5A2A)]);
 
-/// Palette d'un écran. [warmHero] : l'univers d'Aria, en-tête chaud et actions vertes.
-AppPalette paletteFor(Brightness brightness, {bool warmHero = false}) {
+/// Palette d'un écran, en clair ou en sombre.
+AppPalette paletteFor(Brightness brightness) {
   final dark = brightness == Brightness.dark;
-  final hero = warmHero
-      ? (dark ? _warmHeroDark : _warmHero)
-      : (dark ? _greenDark : _green);
-  final action = warmHero
-      ? (dark ? _greenActionDark : _greenAction)
-      : (dark ? _warmActionDark : _warmAction);
+  final hero = dark ? _greenDark : _green;
+  final action = dark ? _warmActionDark : _warmAction;
   if (!dark) {
     return AppPalette(
       isDark: false,

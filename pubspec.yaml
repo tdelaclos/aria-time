@@ -28,6 +28,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  assets:
+    - assets/icon/logo.png
+
   # Polices arrondies, sous licence SIL Open Font License (voir assets/fonts/OFL-*.txt).
   fonts:
     - family: Nunito
@@ -49,7 +52,7 @@ flutter:
           weight: 700
 
 # Icône de l'application : `dart run flutter_launcher_icons`
-# (les images viennent de `flutter test tool/render_icons_test.dart`).
+# (les images viennent de `python3 tool/draw_logo.py`).
 flutter_launcher_icons:
   android: "ic_launcher"
   ios: false

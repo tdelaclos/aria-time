@@ -1,10 +1,9 @@
-// Dessine les icônes de l'application (sablier sur dégradé sable → terracotta).
+// Dessine la petite icône des notifications : un sablier blanc sur fond transparent.
 //
 //   flutter test tool/render_icons_test.dart
-//   dart run flutter_launcher_icons
 //
-// Produit assets/icon/*.png (icône de lancement) et les icônes de notification
-// android/app/src/main/res/drawable-*/ic_stat_hourglass.png.
+// Produit android/app/src/main/res/drawable-*/ic_stat_hourglass.png.
+// Le logo et l'icône de l'application viennent de tool/draw_logo.py.
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -75,28 +74,6 @@ void main() {
   testWidgets('icônes', (tester) async {
     await tester.runAsync(() async {
       await _loadIconFont();
-
-      // Icône de lancement classique : sablier sur le dégradé, plein cadre.
-      await _render(
-        'assets/icon/icon.png',
-        1024,
-        background: true,
-        glyphRatio: 0.62,
-      );
-      // Icône adaptative : fond et premier plan séparés. flutter_launcher_icons ajoute
-      // une marge de 16 % autour du premier plan : le sablier reste dans la zone sûre.
-      await _render(
-        'assets/icon/background.png',
-        1024,
-        background: true,
-        glyphRatio: 0,
-      );
-      await _render(
-        'assets/icon/foreground.png',
-        1024,
-        background: false,
-        glyphRatio: 0.6,
-      );
 
       // Icône de notification : silhouette blanche sur fond transparent, 24 dp.
       const densities = {

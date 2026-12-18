@@ -1,20 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/models.dart';
 import 'palette.dart';
-
-/// Rôle du compte connecté (`null` : personne). Choisit l'univers de couleurs de l'application.
-final currentRole = ValueNotifier<Role?>(null);
 
 /// Thème de l'application : formes arrondies, polices rondes, palette verte et terracotta.
 ///
 /// [brightness] suit le réglage clair/sombre du téléphone.
-/// [warmHero] : l'univers d'Aria (en-tête chaud, actions vertes).
-ThemeData appTheme({
-  Brightness brightness = Brightness.light,
-  bool warmHero = false,
-}) {
-  final p = paletteFor(brightness, warmHero: warmHero);
+ThemeData appTheme({Brightness brightness = Brightness.light}) {
+  final p = paletteFor(brightness);
   final dark = p.isDark;
 
   final scheme =

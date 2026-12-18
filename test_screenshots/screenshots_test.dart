@@ -126,7 +126,7 @@ Future<Repository> _seed({bool pauseToday = false}) async {
 
 /// Thème de l'application, avec la police d'émojis en secours (un téléphone Android a la sienne).
 ThemeData _theme(Role role, Brightness brightness) {
-  final t = appTheme(brightness: brightness, warmHero: role == Role.aria);
+  final t = appTheme(brightness: brightness);
   const fallback = ['NotoColorEmoji'];
   return t.copyWith(
     textTheme: t.textTheme.apply(fontFamilyFallback: fallback),
@@ -307,6 +307,13 @@ void main() {
   testWidgets('connexion', (tester) async {
     await prepare(tester, Role.aria);
     await tester.pumpWidget(_app(const LoginScreen(), role: Role.giver));
+    // Les images se décodent hors du temps simulé des tests.
+    await tester.runAsync(() async {
+      await precacheImage(
+        const AssetImage('assets/icon/logo.png'),
+        tester.element(find.byType(LoginScreen)),
+      );
+    });
     await tester.pumpAndSettle();
     await shoot('0-connexion');
   });
